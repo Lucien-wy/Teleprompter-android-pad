@@ -1,0 +1,13 @@
+.DS_Store
+.idea/
+*.iml
+
+# Android build output
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/www/
+
+# Local build artifacts
+dist/

@@ -1,0 +1,115 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build V1.0.0 APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Sync web assets
+        run: bash scripts/sync-web-assets.sh
+
+      - name: Build debug APK
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+
+      - name: Verify offline APK
+        run: |
+          set -e
+          cp android/app/build/outputs/apk/debug/app-debug.apk teleprompter-v1.0.0-debug.apk
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          AAPT="$SDK/build-tools/35.0.0/aapt"
+          APKSIGNER="$SDK/build-tools/35.0.0/apksigner"
+          "$AAPT" dump permissions teleprompter-v1.0.0-debug.apk | tee permissions.txt
+          if grep -q "android.permission.INTERNET" permissions.txt; then
+            echo "错误：APK 声明了 INTERNET 权限，不符合完全离线要求"
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose teleprompter-v1.0.0-debug.apk | tee apksigner.txt
+          sha256sum teleprompter-v1.0.0-debug.apk | tee SHA256SUMS.txt
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: teleprompter-v1.0.0-debug
+          path: |
+            teleprompter-v1.0.0-debug.apk
+            SHA256SUMS.txt
+            permissions.txt
+
+      - name: Create GitHub Release V1.0.0
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: V1.0.0
+          files: |
+            teleprompter-v1.0.0-debug.apk
+            SHA256SUMS.txt
+            permissions.txt
+
+  smoke:
+    name: Emulator smoke test (optional)
+    needs: build
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: teleprompter-v1.0.0-debug
+
+      - name: Install and launch on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r teleprompter-v1.0.0-debug.apk
+            adb shell am start -n com.lucien.teleprompter/.MainActivity
+            sleep 12
+            adb exec-out screencap -p > emulator-screenshot.png
+            adb logcat -d > logcat.txt
+            adb shell pidof com.lucien.teleprompter
+
+      - name: Upload smoke artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-smoke
+          path: |
+            emulator-screenshot.png
+            logcat.txt

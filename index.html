@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="提词器">
+  <title>提词器</title>
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ==================== 编辑视图 ==================== -->
+  <main id="editView" class="edit-view">
+    <header class="edit-header">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div class="brand-text">
+          <h1>提词器</h1>
+          <p class="brand-sub">粘贴或输入提词稿，然后开始提词</p>
+        </div>
+      </div>
+      <div class="doc-stats" aria-live="polite">
+        <span id="charCount">0 字</span>
+        <span class="stats-sep" aria-hidden="true">·</span>
+        <span id="estimate">预计 00:00</span>
+        <span class="stats-sep" aria-hidden="true">·</span>
+        <span class="app-version">V1.0.0</span>
+      </div>
+    </header>
+
+    <div class="editor-wrap">
+      <div class="editor-pane">
+        <textarea
+          id="scriptInput"
+          class="script-input"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="off"
+          placeholder="在这里输入或粘贴你的提词稿……&#10;&#10;提示：点「粘贴」可直接读取剪贴板；如果浏览器不允许，长按编辑区选择「粘贴」即可。"
+          aria-label="提词稿编辑区"></textarea>
+        <div class="editor-toolbar">
+          <span id="saveState">文本自动保存在本机浏览器</span>
+          <div class="editor-actions">
+            <button id="pasteBtn" class="btn btn-ghost btn-compact" type="button">粘贴</button>
+            <button id="clearBtn" class="btn btn-ghost btn-danger btn-compact" type="button">清空</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="history-pane" aria-label="提词历史">
+        <header class="history-pane-head">
+          <h2>提词历史</h2>
+          <span id="historyCount" class="history-count">0 / 10</span>
+          <div class="history-pane-actions">
+            <button id="saveCurrentBtn" class="btn btn-ghost btn-compact" type="button">保存当前</button>
+            <button id="clearHistoryBtn" class="btn btn-ghost btn-danger btn-compact" type="button">清空历史</button>
+          </div>
+        </header>
+        <ul id="historyList" class="history-list"></ul>
+        <p id="historyEmpty" class="history-empty">还没有历史记录。<br>每次开始提词会自动保存一条，也可点「保存当前」。</p>
+      </section>
+    </div>
+
+    <footer class="edit-footer">
+      <button id="startBtn" class="btn btn-primary btn-start" type="button" disabled>
+        开始提词 <span aria-hidden="true">→</span>
+      </button>
+    </footer>
+  </main>
+
+  <!-- ==================== 提词视图 ==================== -->
+  <section id="stageView" class="stage-view" hidden aria-label="提词舞台">
+    <div class="progress-bar" aria-hidden="true">
+      <div id="progressFill" class="progress-fill"></div>
+    </div>
+
+    <div id="scriptViewport" class="script-viewport">
+      <div id="mover" class="mover">
+        <div id="mirrorLayer" class="mirror-layer">
+          <div class="lead">
+            <div id="scriptText" class="script-text"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="statusBadge" class="status-badge">点击屏幕开始</div>
+
+    <div id="remainingPill" class="remaining-pill">
+      <span class="remaining-label">剩余</span>
+      <span id="remainingTime" class="remaining-time">00:00</span>
+    </div>
+
+    <div id="quickControls" class="quick-controls" hidden>
+      <div class="quick-group quick-left">
+        <output id="quickSpeedValue" class="quick-value">280</output>
+        <button id="quickSpeedUp" class="quick-btn" type="button" aria-label="加快滚动速度">速+</button>
+        <button id="quickSpeedDown" class="quick-btn" type="button" aria-label="减慢滚动速度">速−</button>
+      </div>
+      <div class="quick-group quick-right">
+        <output id="quickFontValue" class="quick-value">100</output>
+        <button id="quickFontUp" class="quick-btn" type="button" aria-label="增大字号">字+</button>
+        <button id="quickFontDown" class="quick-btn" type="button" aria-label="减小字号">字−</button>
+      </div>
+    </div>
+
+    <div id="controls" class="controls">
+      <div class="controls-main">
+        <button id="playBtn" class="btn-round btn-play" type="button" aria-label="播放">▶</button>
+
+        <div class="ctrl-group">
+          <div class="ctrl-line">
+            <span class="ctrl-label">字号</span>
+            <button id="fontDown" class="btn-icon btn-stepper" type="button" aria-label="减小字号">A−</button>
+            <input id="fontRange" class="range" type="range" min="100" max="300" step="1" value="100" aria-label="字号大小">
+            <button id="fontUp" class="btn-icon btn-stepper" type="button" aria-label="增大字号">A+</button>
+            <output id="fontValue" class="ctrl-value" for="fontRange">100</output>
+          </div>
+          <div class="ctrl-line">
+            <span class="ctrl-label">速度</span>
+            <input id="speedRange" class="range" type="range" min="80" max="600" step="10" value="280" aria-label="滚动速度">
+            <output id="speedValue" class="ctrl-value ctrl-value-wide" for="speedRange">280 字/分</output>
+          </div>
+          <div class="ctrl-line">
+            <span class="ctrl-label">行距</span>
+            <input id="lineHeightRange" class="range" type="range" min="1" max="2" step="0.1" value="1.6" aria-label="文字行距">
+            <output id="lineHeightValue" class="ctrl-value" for="lineHeightRange">1.6</output>
+          </div>
+          <div class="ctrl-line">
+            <span class="ctrl-label">边距</span>
+            <input id="sideMarginRange" class="range" type="range" min="0" max="20" step="1" value="5" aria-label="两侧页面边距">
+            <output id="sideMarginValue" class="ctrl-value" for="sideMarginRange">5%</output>
+          </div>
+        </div>
+
+        <div class="ctrl-buttons">
+          <button id="colorBtn" class="btn-icon" type="button" aria-expanded="false" aria-controls="colorPanel">颜色</button>
+          <button id="mirrorBtn" class="btn-icon" type="button" aria-pressed="false">镜像</button>
+          <button id="restartBtn" class="btn-icon" type="button">重来</button>
+          <button id="hideControlsBtn" class="btn-icon" type="button">隐藏</button>
+          <button id="backBtn" class="btn-icon" type="button">返回</button>
+        </div>
+      </div>
+    </div>
+
+    <button id="showControlsBtn" class="show-controls" type="button" hidden>显示控件</button>
+
+    <div id="colorPanel" class="color-panel" hidden role="dialog" aria-label="颜色设置">
+      <div class="panel-section">
+        <span class="panel-title">背景颜色</span>
+        <div id="bgSwatches" class="swatches"></div>
+      </div>
+      <div class="panel-section">
+        <span class="panel-title">文字颜色</span>
+        <div id="fgSwatches" class="swatches"></div>
+      </div>
+      <div class="panel-row">
+        <label class="color-picker">自定义背景
+          <input id="bgPicker" type="color" value="#000000">
+        </label>
+        <label class="color-picker">自定义文字
+          <input id="fgPicker" type="color" value="#ffffff">
+        </label>
+      </div>
+      <div class="panel-actions">
+        <button id="resetThemeBtn" class="btn btn-ghost btn-small" type="button">恢复默认</button>
+        <button id="closeColorBtn" class="btn btn-ghost btn-small" type="button">关闭</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript>
+    <p style="padding:24px;font:16px/1.6 sans-serif;">此提词器需要启用 JavaScript 才能使用。</p>
+  </noscript>
+
+  <script src="core.js"></script>
+  <script src="voice.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

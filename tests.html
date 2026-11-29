@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-pass="false">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>提词器 · 核心逻辑自测</title>
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <style>
+    body { font: 15px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 24px; background: #f7f7f8; color: #1a1a1a; }
+    h1 { font-size: 20px; margin: 0 0 12px; }
+    #summary { font-weight: 700; padding: 10px 14px; border-radius: 10px; background: #eee; margin-bottom: 16px; }
+    #summary.pass { background: #d8f5df; color: #0a6b2a; }
+    #summary.fail { background: #ffe0e0; color: #a10000; }
+    pre { background: #fff; padding: 14px; border-radius: 10px; overflow: auto; font-size: 13px; }
+    .failline { color: #b00000; }
+  </style>
+</head>
+<body>
+  <h1>提词器 · core.js 自测</h1>
+  <div id="summary">运行中…</div>
+  <pre id="results"></pre>
+
+  <script src="core.js"></script>
+  <script src="voice.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    var C = window.TeleprompterCore;
+    var lines = [];
+    var failures = 0;
+    var total = 0;
+
+    function report(name, pass, extra) {
+      total += 1;
+      if (!pass) failures += 1;
+      lines.push((pass ? 'PASS ' : 'FAIL ') + name + (extra ? '  → ' + extra : ''));
+    }
+
+    function hasCore() {
+      if (!C) { report('core.js 加载成功', false); return false; }
+      report('core.js 加载成功', true);
+      var required = ['clamp', 'isValidColor', 'countChars', 'formatDuration', 'pxPerSec',
+        'remainingSeconds', 'estimateReadingSeconds', 'sanitizeSettings',
+        'sanitizeHistory', 'pushHistory', 'normalizeSpeech', 'alignSpeech'];
+      required.forEach(function (key) {
+        report('导出函数 ' + key, typeof C[key] === 'function');
+      });
+      return true;
+    }
+
+    function eq(name, actual, expected) {
+      var pass = actual === expected;
+      report(name, pass, pass ? '' : '期望 ' + JSON.stringify(expected) + '，实际 ' + JSON.stringify(actual));
+    }
+
+    function approx(name, actual, expected, eps) {
+      var e = eps || 1e-9;
+      var pass = typeof actual === 'number' && isFinite(actual) && Math.abs(actual - expected) <= e;
+      report(name, pass, pass ? '' : '期望约 ' + expected + '，实际 ' + actual);
+    }
+
+    if (hasCore()) {
+      /* ---- countChars ---- */
+      eq('countChars 中英混排', C.countChars('你好，世界。\nHello 123'), 14);
+      eq('countChars 纯空白', C.countChars(' \n\t  '), 0);
+      eq('countChars 空字符串', C.countChars(''), 0);
+      eq('countChars null', C.countChars(null), 0);
+      eq('countChars 换行不计入', C.countChars('第一行\n第二行'), 6);
+
+      /* ---- formatDuration ---- */
+      eq('formatDuration 0', C.formatDuration(0), '00:00');
+      eq('formatDuration 0.4 向上取整', C.formatDuration(0.4), '00:01');
+      eq('formatDuration 59', C.formatDuration(59), '00:59');
+      eq('formatDuration 59.2 进位', C.formatDuration(59.2), '01:00');
+      eq('formatDuration 60', C.formatDuration(60), '01:00');
+      eq('formatDuration 3599', C.formatDuration(3599), '59:59');
+      eq('formatDuration 3600', C.formatDuration(3600), '1:00:00');
+      eq('formatDuration 3661', C.formatDuration(3661), '1:01:01');
+      eq('formatDuration 86400', C.formatDuration(86400), '24:00:00');
+      eq('formatDuration 负数', C.formatDuration(-5), '00:00');
+      eq('formatDuration Infinity', C.formatDuration(Infinity), '--:--');
+      eq('formatDuration NaN', C.formatDuration(NaN), '--:--');
+
+      /* ---- pxPerSec ---- */
+      approx('pxPerSec 基准 (1600,400,300)', C.pxPerSec(1600, 400, 300), 20);
+      approx('pxPerSec 速度为 0', C.pxPerSec(1600, 400, 0), 0);
+      approx('pxPerSec 文本高度为 0', C.pxPerSec(0, 400, 300), 0);
+      approx('pxPerSec 字符数为 0', C.pxPerSec(1600, 0, 300), 0);
+      approx('pxPerSec 非数字', C.pxPerSec('x', 400, 300), 0);
+
+      /* ---- remainingSeconds ---- */
+      approx('remainingSeconds 基准', C.remainingSeconds(1000, 250, 20), 37.5);
+      approx('remainingSeconds 已越界', C.remainingSeconds(1000, 1200, 20), 0);
+      approx('remainingSeconds 速度为 0', C.remainingSeconds(1000, 0, 0), 0);
+      approx('remainingSeconds offset 为负', C.remainingSeconds(1000, -100, 20), 55);
+      approx('remainingSeconds 非数字 offset', C.remainingSeconds(1000, 'x', 20), 0);
+
+      /* ---- estimateReadingSeconds ---- */
+      approx('estimateReadingSeconds 500 字 / 300', C.estimateReadingSeconds(500, 300), 100);
+      approx('estimateReadingSeconds 空文本', C.estimateReadingSeconds(0, 300), 0);
+      approx('estimateReadingSeconds 速度 0', C.estimateReadingSeconds(500, 0), 0);
+
+      /* ---- clamp ---- */
+      eq('clamp 低于下限', C.clamp(5, 10, 20), 10);
+      eq('clamp 高于上限', C.clamp(25, 10, 20), 20);
+      eq('clamp 区间内', C.clamp(15, 10, 20), 15);
+      eq('clamp 非数字', C.clamp('abc', 10, 20), 10);
+
+      /* ---- isValidColor ---- */
+      eq('isValidColor #000000', C.isValidColor('#000000'), true);
+      eq('isValidColor #fff', C.isValidColor('#fff'), true);
+      eq('isValidColor rgb 写法', C.isValidColor('rgb(0,0,0)'), false);
+      eq('isValidColor 非法长度', C.isValidColor('#12'), false);
+      eq('isValidColor 非字符串', C.isValidColor(null), false);
+
+      /* ---- sanitizeSettings ---- */
+      var defaults = C.DEFAULTS;
+      var s0 = C.sanitizeSettings();
+      eq('sanitize 缺省字号', s0.fontSize, defaults.fontSize);
+      eq('sanitize 缺省速度', s0.cpm, defaults.cpm);
+      eq('sanitize 缺省行距', s0.lineHeight, 1.6);
+      eq('sanitize 缺省边距', s0.sideMargin, 5);
+      eq('sanitize 缺省背景', s0.bg, defaults.bg);
+      eq('sanitize 缺省文字色', s0.fg, defaults.fg);
+      eq('sanitize 缺省镜像', s0.mirror, false);
+
+      var s1 = C.sanitizeSettings({ fontSize: 999, cpm: -1, bg: 'red', fg: '#FFF', mirror: 'yes' });
+      eq('sanitize 字号上限', s1.fontSize, 300);
+      eq('sanitize 速度下限', s1.cpm, 80);
+      eq('sanitize 非法背景回退', s1.bg, '#000000');
+      eq('sanitize 合法前景归一化', s1.fg, '#fff');
+      eq('sanitize 非布尔镜像回退', s1.mirror, false);
+
+      var s2 = C.sanitizeSettings({ fontSize: 'abc', cpm: 'abc', fontSize2: 1 });
+      eq('sanitize 非数字字号回退', s2.fontSize, defaults.fontSize);
+      eq('sanitize 非数字速度回退', s2.cpm, defaults.cpm);
+
+      var s3 = C.sanitizeSettings({ fontSize: 28, cpm: 600, mirror: true, bg: '#123456', fg: '#abcdef' });
+      eq('sanitize 字号下限', s3.fontSize, 100);
+      eq('sanitize 速度上限', s3.cpm, 600);
+      eq('sanitize 镜像保留', s3.mirror, true);
+      eq('sanitize 背景保留', s3.bg, '#123456');
+
+      var s4 = C.sanitizeSettings({ fontSize: 100.6 });
+      eq('sanitize 字号取整', s4.fontSize, 101);
+
+      var s5 = C.sanitizeSettings({ lineHeight: 3, sideMargin: 99 });
+      eq('sanitize 行距上限', s5.lineHeight, 2.0);
+      eq('sanitize 边距上限', s5.sideMargin, 20);
+
+      var s6 = C.sanitizeSettings({ lineHeight: 1.0, sideMargin: -3 });
+      eq('sanitize 行距下限', s6.lineHeight, 1.0);
+      eq('sanitize 边距下限', s6.sideMargin, 0);
+
+      var s7 = C.sanitizeSettings({ lineHeight: 1.64, sideMargin: 8.6 });
+      eq('sanitize 行距保留一位小数', s7.lineHeight, 1.6);
+      eq('sanitize 边距取整', s7.sideMargin, 9);
+
+      var s8 = C.sanitizeSettings({ lineHeight: 'abc', sideMargin: 'abc' });
+      eq('sanitize 非数字行距回退', s8.lineHeight, 1.6);
+      eq('sanitize 非数字边距回退', s8.sideMargin, 5);
+
+      /* ---- 历史记录 ---- */
+      var h1 = C.pushHistory([], { text: '甲' });
+      eq('历史新增一条', h1.length, 1);
+      eq('历史条目字符数', h1[0].chars, 1);
+      eq('历史条目补全 id', typeof h1[0].id, 'string');
+
+      var h2 = C.pushHistory(h1, { text: '乙' });
+      eq('历史最新在前', h2[0].text, '乙');
+
+      var h3 = C.pushHistory(h1, { text: '甲' });
+      eq('历史重复文本不新增', h3.length, 1);
+      eq('历史重复文本置顶', h3[0].text, '甲');
+
+      var hList = [];
+      for (var hi = 0; hi < 11; hi++) {
+        hList = C.pushHistory(hList, { text: '文稿' + hi });
+      }
+      eq('历史最多保留 10 条', hList.length, 10);
+      eq('历史删除最旧一条', hList[hList.length - 1].text, '文稿1');
+      eq('历史最新一条', hList[0].text, '文稿10');
+
+      var hEmpty = C.pushHistory(h1, { text: '   ' });
+      eq('历史空文本不写入', hEmpty.length, 1);
+      eq('历史空列表仍为空', C.pushHistory([], { text: '' }).length, 0);
+      eq('历史非法列表可新增', C.pushHistory(null, { text: '甲' }).length, 1);
+
+      var hThen = C.pushHistory(
+        [{ id: 'x1', text: '旧稿', chars: 2, createdAt: 111, updatedAt: 111 }],
+        { text: '旧稿' });
+      eq('历史重复时保留创建时间', hThen[0].createdAt, 111);
+      eq('历史重复时更新时间', hThen[0].updatedAt > 111, true);
+
+      eq('sanitizeHistory 非数组', C.sanitizeHistory(null).length, 0);
+      var hRaw = [
+        { text: '第一条', createdAt: 1, updatedAt: 2 },
+        { text: '' },
+        { text: '第一条' },
+        { text: '第二条' },
+        null
+      ];
+      var hSanitized = C.sanitizeHistory(hRaw);
+      eq('sanitizeHistory 过滤空文本与重复', hSanitized.length, 2);
+      eq('sanitizeHistory 保持顺序', hSanitized[0].text, '第一条');
+      eq('sanitizeHistory 补全字符数', hSanitized[1].chars, 3);
+      eq('sanitizeHistory 补全 id', typeof hSanitized[0].id, 'string');
+
+      var hMany = [];
+      for (var hj = 0; hj < 15; hj++) hMany.push({ text: '条' + hj });
+      eq('sanitizeHistory 最多 10 条', C.sanitizeHistory(hMany).length, 10);
+      eq('sanitizeHistory 支持自定义上限', C.sanitizeHistory(hMany, 3).length, 3);
+
+      /* ---- 语音识别预留纯函数 ---- */
+      var n1 = C.normalizeSpeech('各位好，欢迎 使用提词器！');
+      eq('normalizeSpeech 文本', n1.text, '各位好欢迎使用提词器');
+      eq('normalizeSpeech 映射长度', n1.map.length, n1.text.length);
+      eq('normalizeSpeech 映射原文下标', n1.map[3], 4);
+      eq('normalizeSpeech 英文小写', C.normalizeSpeech('Hello, 世界!').text, 'hello世界');
+      eq('normalizeSpeech 空值', C.normalizeSpeech(null).text, '');
+
+      var a1 = C.alignSpeech('各位好欢迎使用提词器', '欢迎使用', 0);
+      eq('alignSpeech 中文短语起点', a1.start, 3);
+      eq('alignSpeech 中文短语终点', a1.end, 7);
+      report('alignSpeech 置信度', a1.confidence > 0);
+      var a2 = C.alignSpeech('各位好欢迎使用提词器', '提词器', 7);
+      eq('alignSpeech 增量终点', a2.end, 10);
+      var a3 = C.alignSpeech('各位好欢迎使用提词器', '使用提词', 7);
+      eq('alignSpeech 重叠部分结果', a3.end, 9);
+      eq('alignSpeech 无匹配', C.alignSpeech('各位好欢迎使用提词器', '无关内容', 5), null);
+      eq('alignSpeech 空 transcript', C.alignSpeech('各位好', '', 0), null);
+      eq('alignSpeech 空文稿', C.alignSpeech('', '你好', 0), null);
+
+      /* ---- 常量 ---- */
+      eq('LIMITS 字号范围', C.LIMITS.fontSize.min + '-' + C.LIMITS.fontSize.max, '100-300');
+      eq('LIMITS 速度范围', C.LIMITS.cpm.min + '-' + C.LIMITS.cpm.max, '80-600');
+      eq('LIMITS 行距范围', C.LIMITS.lineHeight.min + '-' + C.LIMITS.lineHeight.max, '1-2');
+      eq('LIMITS 边距范围', C.LIMITS.sideMargin.min + '-' + C.LIMITS.sideMargin.max, '0-20');
+      eq('历史记录上限', C.HISTORY_LIMIT, 10);
+      eq('配色预设数量', C.COLOR_PRESETS.length, 6);
+      eq('文字色预设数量', C.TEXT_COLORS.length, 6);
+      eq('文字色预设顺序',
+        C.TEXT_COLORS.map(function (c) { return c.value; }).join(','),
+        '#ffffff,#000000,#1e3a8a,#5c3a21,#d32f2f,#ffd60a');
+    }
+
+    var V = window.TeleprompterVoice;
+    if (V) {
+      report('voice.js 加载成功', true);
+      eq('voice 版本', V.version, '1.0.0');
+      V.setScript('各位好，欢迎使用提词器！');
+      eq('voice 默认关闭', V.isEnabled(), false);
+      eq('voice 关闭时不推进', V.feedTranscript('欢迎使用'), null);
+
+      var anchors = [];
+      function onVoiceAnchor(payload) { anchors.push(payload); }
+      V.onAnchor(onVoiceAnchor);
+      V.enable();
+      var vp1 = V.feedTranscript('欢迎使用');
+      report('voice 启用后返回锚点', !!vp1);
+      eq('voice 锚点回调', anchors.length, 1);
+      report('voice 锚点原文下标', vp1 && vp1.charIndex > 0);
+      var vp2 = V.feedTranscript('提词器', { final: true });
+      report('voice 增量推进', vp2 && vp2.normalizedAnchor > vp1.normalizedAnchor);
+      eq('voice final 透传', vp2 && vp2.final, true);
+      V.offAnchor(onVoiceAnchor);
+      V.reset();
+      V.feedTranscript('欢迎使用');
+      eq('voice offAnchor 生效', anchors.length, 2);
+      V.disable();
+      eq('voice 停用后不推进', V.feedTranscript('提词器'), null);
+    } else {
+      report('voice.js 加载成功', false);
+    }
+
+    var pass = failures === 0;
+    document.documentElement.setAttribute('data-pass', pass ? 'true' : 'false');
+    document.documentElement.setAttribute('data-tests', String(total));
+    document.documentElement.setAttribute('data-failures', String(failures));
+
+    var summary = document.getElementById('summary');
+    summary.className = pass ? 'pass' : 'fail';
+    summary.textContent = pass
+      ? '全部通过（' + total + ' 项断言）'
+      : failures + ' 项失败 / 共 ' + total + ' 项';
+
+    var results = document.getElementById('results');
+    results.textContent = lines.join('\n');
+    if (!pass) {
+      results.innerHTML = lines.map(function (line) {
+        return line.indexOf('FAIL') === 0
+          ? '<span class="failline">' + line + '</span>'
+          : line;
+      }).join('\n');
+    }
+  })();
+  </script>
+</body>
+</html>
