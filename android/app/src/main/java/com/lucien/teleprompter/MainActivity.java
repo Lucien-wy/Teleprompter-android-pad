@@ -3,6 +3,7 @@ package com.lucien.teleprompter;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -10,27 +11,26 @@ import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.JsResult;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-
-import androidx.webkit.WebViewAssetLoader;
+import android.widget.Toast;
 
 /**
  * 提词器 V1.0.0 的 Android WebView 壳。
  *
  * 完全离线：
  * - APK 不申请 INTERNET 权限；
- * - 所有页面资源通过 WebViewAssetLoader 从 assets/www 读取；
- * - 外部 URL 全部拦截。
+ * - WebView 直接加载 APK 内的 file:///android_asset/www/index.html；
+ * - 所有 JS/CSS/图标都是本地 assets；
+ * - 外部 URL 一律拦截。
  */
 public class MainActivity extends Activity {
 
     private static final String TAG = "Teleprompter";
-    private static final String START_URL =
-        "https://appassets.androidplatform.net/www/index.html";
+    private static final String START_URL = "file:///android_asset/www/index.html";
 
     private WebView webView;
 
@@ -49,7 +49,10 @@ public class MainActivity extends Activity {
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
-        settings.setAllowFileAccess(false);
+        settings.setAllowFileAccess(true);
+        // 本地 assets 页面需要读取同目录的 JS/CSS/图标。
+        settings.setAllowFileAccessFromFileURLs(true);
+        settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setAllowContentAccess(false);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
@@ -64,26 +67,28 @@ public class MainActivity extends Activity {
             WebView.setWebContentsDebuggingEnabled(true);
         }
 
-        final WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
-            .addPathHandler("/www/", new WebViewAssetLoader.AssetsPathHandler(this))
-            .build();
-
         webView.setWebViewClient(new WebViewClient() {
             @Override
-            public WebResourceResponse shouldInterceptRequest(WebView view,
-                                                              WebResourceRequest request) {
-                return assetLoader.shouldInterceptRequest(request.getUrl());
-            }
-
-            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                // 只运行本地页面，禁止任何外部跳转。
-                return true;
+                Uri uri = request.getUrl();
+                // 只允许本地 file:// 页面，外部链接全部拦截。
+                return uri == null || !"file".equals(uri.getScheme());
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
                 Log.i(TAG, "Page finished: " + url);
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request,
+                                        WebResourceError error) {
+                if (request.isForMainFrame()) {
+                    String message = "页面加载失败: "
+                        + error.getErrorCode() + " - " + error.getDescription();
+                    Log.e(TAG, message);
+                    Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+                }
             }
         });
 
@@ -134,6 +139,7 @@ public class MainActivity extends Activity {
         });
 
         webView.addJavascriptInterface(new ClipboardBridge(this), "TeleprompterAndroid");
+        webView.addJavascriptInterface(new StorageBridge(this), "TeleprompterStorage");
 
         setContentView(webView);
         webView.loadUrl(START_URL);
@@ -202,6 +208,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         if (webView != null) {
             webView.removeJavascriptInterface("TeleprompterAndroid");
+            webView.removeJavascriptInterface("TeleprompterStorage");
             webView.destroy();
             webView = null;
         }

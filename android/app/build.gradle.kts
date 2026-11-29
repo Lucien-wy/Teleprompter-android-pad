@@ -10,7 +10,7 @@ android {
         applicationId = "com.lucien.teleprompter"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0.0"
     }
 
@@ -30,6 +30,3 @@ android {
     }
 }
 
-dependencies {
-    implementation("androidx.webkit:webkit:1.12.1")
-}

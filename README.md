@@ -88,7 +88,8 @@ V1.0.0 的 Android 包由 GitHub Actions 构建，本机无需 Android SDK。
 
 - `AndroidManifest.xml` 不声明 `INTERNET`、`RECORD_AUDIO`、存储等权限。
 - 所有 HTML/CSS/JS/图标都打包在 APK 内。
-- WebViewAssetLoader 从本地 assets 读取页面，外部跳转一律拦截。
+- WebView 直接加载 APK 内 `file:///android_asset/www/index.html`，不经过网络；外部跳转一律拦截。
+- Android 本地数据通过 `StorageBridge` 写入 SharedPreferences，不依赖 WebView 对 `file://` localStorage 的支持。
 - CI 会在发现 `android.permission.INTERNET` 时直接让构建失败。
 
 ### 备注

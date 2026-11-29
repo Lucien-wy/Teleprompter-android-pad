@@ -156,20 +156,56 @@
 
   /* ==================== 存储 ==================== */
 
+  function nativeStorage() {
+    var bridge = window.TeleprompterStorage;
+    if (bridge &&
+        typeof bridge.getItem === 'function' &&
+        typeof bridge.setItem === 'function') {
+      return bridge;
+    }
+    return null;
+  }
+
   function lsGet(key) {
-    try { return localStorage.getItem(key); } catch (e) { return null; }
+    try {
+      var bridge = nativeStorage();
+      if (bridge) return bridge.getItem(key);
+      return localStorage.getItem(key);
+    } catch (e) {
+      return null;
+    }
   }
 
   function lsSet(key, value) {
-    try { localStorage.setItem(key, value); return true; } catch (e) { return false; }
+    try {
+      var bridge = nativeStorage();
+      if (bridge) return !!bridge.setItem(key, String(value));
+      localStorage.setItem(key, value);
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 
   function lsRemove(key) {
-    try { localStorage.removeItem(key); } catch (e) {}
+    try {
+      var bridge = nativeStorage();
+      if (bridge) {
+        bridge.removeItem(key);
+        return;
+      }
+      localStorage.removeItem(key);
+    } catch (e) {}
   }
 
   function detectStorage() {
     try {
+      var bridge = nativeStorage();
+      if (bridge) {
+        var ok = bridge.setItem('tp.probe', '1');
+        bridge.removeItem('tp.probe');
+        return ok !== false;
+      }
       localStorage.setItem('tp.probe', '1');
       localStorage.removeItem('tp.probe');
       return true;
