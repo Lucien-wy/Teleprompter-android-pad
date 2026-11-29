@@ -100,6 +100,8 @@ jobs:
 
   smoke:
     name: Emulator smoke test (optional)
+    if: github.event_name == 'workflow_dispatch'
+    timeout-minutes: 20
     needs: build
     runs-on: ubuntu-latest
     continue-on-error: true

@@ -62,6 +62,7 @@ Android 平板使用 Chrome 打开同一地址，通过菜单「添加到主屏�
 V1.0.0 的 Android 包由 GitHub Actions 构建，本机无需 Android SDK。
 
 - 仓库：<https://github.com/Lucien-wy/Teleprompter-android-pad>
+- **V1.0.0 下载**：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.0.0>
 - 工作流：`.github/workflows/android.yml`
 - 触发：push `main`、push tag `v1.0.0`，或在 Actions 页面手动 `workflow_dispatch`
 - 产物：`teleprompter-v1.0.0-debug.apk`（Actions artifact，以及 tag 触发的 GitHub Release V1.0.0）
