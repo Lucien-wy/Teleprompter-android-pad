@@ -928,6 +928,10 @@
     if (window.TeleprompterVoice) {
       window.TeleprompterVoice.setScript(state.text);
     }
+    if (window.TeleprompterRemoteNative &&
+        typeof window.TeleprompterRemoteNative.setScript === 'function') {
+      try { window.TeleprompterRemoteNative.setScript(state.text); } catch (e) {}
+    }
     els.editView.hidden = true;
     els.stageView.hidden = false;
     els.stageView.classList.remove('is-controls-hidden');
@@ -1103,6 +1107,7 @@
       bg: state.settings.bg,
       fg: state.settings.fg,
       progress: progress,
+      offset: state.offset,
       textHeight: T,
       viewportWidth: els.stageView.clientWidth || window.innerWidth,
       viewportHeight: els.stageView.clientHeight || window.innerHeight,
@@ -1261,8 +1266,10 @@
     els.stageView.classList.add('is-controls-hidden');
     els.stageView.classList.add('is-remote-hidden');
     closeColorPanel();
-    els.showControlsBtn.hidden = true;
-    els.quickControls.hidden = true;
+    // 遥控在线时只隐藏底部大控件，保留“显示控件”和左右两侧的
+    // 速度 / 字号快捷按钮，方便直接拿平板调整。
+    els.showControlsBtn.hidden = false;
+    els.quickControls.hidden = false;
     syncBottomOffset();
   }
 

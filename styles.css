@@ -527,9 +527,7 @@ textarea {
 
 .stage-view.is-remote-hidden .progress-bar,
 .stage-view.is-remote-hidden .status-badge,
-.stage-view.is-remote-hidden .controls,
-.stage-view.is-remote-hidden .quick-controls,
-.stage-view.is-remote-hidden .show-controls {
+.stage-view.is-remote-hidden .controls {
   display: none;
 }
 

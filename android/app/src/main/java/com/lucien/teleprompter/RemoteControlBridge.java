@@ -17,6 +17,11 @@ public class RemoteControlBridge {
     }
 
     @JavascriptInterface
+    public void setScript(String text) {
+        manager.setScript(text);
+    }
+
+    @JavascriptInterface
     public void showPanel() {
         manager.showPanel();
     }

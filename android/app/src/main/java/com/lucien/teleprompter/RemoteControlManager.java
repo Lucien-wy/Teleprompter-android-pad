@@ -58,6 +58,7 @@ public class RemoteControlManager {
     private long lockoutUntil;
     private volatile long lastClientSeen;
     private volatile long lastCommandAt;
+    private volatile String script = "";
 
     public RemoteControlManager(Activity activity, WebView webView) {
         this.activity = activity;
@@ -190,6 +191,14 @@ public class RemoteControlManager {
 
     public String getStateJson() {
         return stateJson.get();
+    }
+
+    public void setScript(String text) {
+        script = text == null ? "" : text;
+    }
+
+    public String getScript() {
+        return script;
     }
 
     public void publishState(String json) {

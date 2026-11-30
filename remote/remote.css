@@ -42,7 +42,7 @@ button { touch-action: manipulation; }
   display: flex; flex-direction: column; gap: 12px;
 }
 .stage-column {
-  position: sticky; top: 0; z-index: 6; align-self: flex-start;
+  position: sticky; top: 0; z-index: 6; align-self: stretch;
   display: flex; flex-direction: column; gap: 12px; min-width: 0;
 }
 .control-column { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -51,17 +51,28 @@ button { touch-action: manipulation; }
   overflow: hidden; box-shadow: 0 10px 24px rgba(0,0,0,.28);
 }
 .preview-wrap {
-  position: relative; width: 100%; height: clamp(200px, 52vh, 560px); background: #000;
-  display: grid; place-items: center; overflow: hidden;
+  position: relative; width: min(100%, calc((100dvh - 140px) * var(--stage-ratio, 1.6)));
+  aspect-ratio: var(--stage-aspect, 16 / 10); margin: 0 auto;
+  background: #000; display: grid; place-items: center; overflow: hidden;
   touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
 }
-.preview-wrap.is-seeking { cursor: grabbing; }
-.preview-wrap.is-mirrored #previewImg { transform: scaleX(-1); }
-#previewImg {
-  width: 100%; height: 100%; object-fit: contain; display: block;
-  pointer-events: none; -webkit-user-drag: none; user-select: none;
-  transform: none; will-change: transform;
+.preview-stage {
+  position: absolute; inset: 0; overflow: hidden;
+  background: #000; color: #fff;
 }
+.preview-text {
+  position: absolute; top: 16%; left: 0; right: 0;
+  white-space: pre-wrap; word-break: break-word; text-align: center;
+  font-weight: 700; transform: translate3d(0, 0, 0);
+  will-change: transform; pointer-events: none;
+}
+.preview-remaining {
+  position: absolute; right: 12px; bottom: 10px;
+  padding: 4px 9px; border-radius: 999px;
+  background: rgba(0, 0, 0, 0.58); color: #f5f5f7;
+  font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none;
+}
+.preview-wrap.is-seeking { cursor: grabbing; }
 .preview-hint {
   position: absolute; left: 50%; top: 10px; transform: translateX(-50%);
   padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.5);
@@ -159,7 +170,7 @@ button { touch-action: manipulation; }
 .is-offline .status-main, .is-offline .conn-text { color: var(--danger); }
 
 @media (min-width: 860px) {
-  .topbar, .content { max-width: 1680px; }
+  .topbar, .content { max-width: 1800px; }
   .content {
     display: grid;
     grid-template-columns: minmax(0, 1.55fr) minmax(340px, 0.75fr);
@@ -168,7 +179,6 @@ button { touch-action: manipulation; }
   }
   .stage-column { position: sticky; top: 0; align-self: start; }
   .preview-card { position: static; }
-  .preview-wrap { height: clamp(240px, calc(100dvh - 190px), 720px); }
   .control-column { min-width: 0; }
 }
 

@@ -2,7 +2,6 @@
   'use strict';
 
   var POLL_MS = 250;
-  var POLL_PREVIEW_MS = 100;
   var PIN_KEY = 'tp.remote.pin';
 
   var els = {
@@ -10,7 +9,9 @@
     connDot: document.getElementById('connDot'),
     connText: document.getElementById('connText'),
     previewWrap: document.getElementById('previewWrap'),
-    previewImg: document.getElementById('previewImg'),
+    previewStage: document.getElementById('previewStage'),
+    previewText: document.getElementById('previewText'),
+    previewRemaining: document.getElementById('previewRemaining'),
     previewEmpty: document.getElementById('previewEmpty'),
     previewHint: document.getElementById('previewHint'),
     stateLabel: document.getElementById('stateLabel'),
@@ -49,17 +50,24 @@
     sideMargin: 5,
     mirror: false,
     progress: 0,
+    offset: 0,
+    renderOffset: 0,
     textHeight: 0,
     viewportWidth: 0,
     viewportHeight: 0,
+    charCount: 0,
+    bg: '#000000',
+    fg: '#ffffff',
+    script: '',
+    scriptLoaded: false,
+    scriptLoading: false,
+    scriptRendered: false,
+    stagePrev: false,
+    lastFrameTs: 0,
     remainingText: '--:--',
     lastStateAt: 0,
     failures: 0,
     stateTimer: null,
-    previewMode: 'off',
-    previewTimer: null,
-    previewBusy: false,
-    previewTimeout: null,
     sendTimers: {},
     seeking: false,
     seekPointer: null,
@@ -225,7 +233,6 @@
     state.pin = '';
     try { sessionStorage.removeItem(PIN_KEY); } catch (e) {}
     stopPolling();
-    stopPreview();
     els.pinOverlay.hidden = false;
     els.pinError.textContent = message || '';
     updateConnUI();
@@ -262,7 +269,6 @@
       if (err && err.name === 'AbortError') return;
       state.failures += 1;
       state.connected = false;
-      stopPreview();
       updateConnUI();
       renderControls();
       if (state.failures === 1) showToast('连接中断，正在重连…');
@@ -296,11 +302,20 @@
     state.textHeight = Number(data.textHeight) || 0;
     state.viewportWidth = Number(data.viewportWidth) || 0;
     state.viewportHeight = Number(data.viewportHeight) || 0;
+    state.charCount = Number(data.charCount) || 0;
+    state.bg = data.bg || '#000000';
+    state.fg = data.fg || '#ffffff';
     if (!state.seeking) {
       state.progress = clamp(Number(data.progress) || 0, 0, 1);
+      var offset = Number(data.offset);
+      state.offset = isFinite(offset) ? offset : state.progress * state.textHeight;
+      if (!state.playing || Math.abs(state.renderOffset - state.offset) > 40) {
+        state.renderOffset = state.offset;
+      }
       state.remainingText = data.remainingText || '--:--';
     }
     render();
+    fetchScript();
   }
 
   function renderProgress() {
@@ -339,7 +354,6 @@
       els.marginValue.textContent = state.sideMargin + '%';
     }
     els.mirrorBtn.setAttribute('aria-pressed', state.mirror ? 'true' : 'false');
-    els.previewWrap.classList.toggle('is-mirrored', !!state.mirror);
 
     if (!state.stage) {
       els.playBtn.textContent = '▶ 开始';
@@ -351,7 +365,7 @@
       els.playBtn.textContent = '▶ 继续';
     }
 
-    ensurePreview();
+    renderTextPreview();
     renderControls();
   }
 
@@ -374,114 +388,89 @@
     }
   }
 
-  /* ==================== 预览：MJPEG 优先，轮询兜底 ==================== */
+  /* ==================== 文本预览：不抓屏、60fps ==================== */
 
-  function ensurePreview() {
-    if (state.stage && state.connected && state.pin) {
-      if (state.previewMode === 'off') startStream();
-      return;
-    }
-    stopPreview();
-    els.previewImg.hidden = true;
-    els.previewEmpty.hidden = false;
+  function previewScale() {
+    var width = els.previewWrap.getBoundingClientRect().width;
+    if (!(width > 0) || !(state.viewportWidth > 0)) return 0;
+    return width / state.viewportWidth;
   }
 
-  function startStream() {
-    if (state.previewMode !== 'off' || !state.stage || !state.connected || !state.pin) return;
-    state.previewMode = 'stream';
-    state.previewBusy = false;
-    clearTimeout(state.previewTimer);
-    clearTimeout(state.previewTimeout);
-    els.previewEmpty.hidden = false;
-    els.previewImg.hidden = true;
-    els.previewImg.style.opacity = '1';
-
-    els.previewImg.onload = function () {
-      if (state.previewMode !== 'stream') return;
-      clearTimeout(state.previewTimeout);
-      els.previewEmpty.hidden = true;
-      els.previewImg.hidden = false;
-    };
-    els.previewImg.onerror = function () {
-      if (state.previewMode !== 'stream' || !state.stage || !state.connected) return;
-      switchToPolling('实时流不可用，已切换为兼容预览');
-    };
-
-    state.previewTimeout = setTimeout(function () {
-      if (state.previewMode === 'stream' && els.previewImg.hidden) {
-        switchToPolling('实时流超时，已切换为兼容预览');
+  function fetchScript() {
+    if (!state.stage || !state.connected || !state.pin) return;
+    if (state.scriptLoaded || state.scriptLoading) return;
+    state.scriptLoading = true;
+    fetch(query('/api/script'), { cache: 'no-store' }).then(function (res) {
+      if (res.status === 401) {
+        requirePin('PIN 已失效，请重新输入。');
+        return null;
       }
-    }, 5000);
-
-    els.previewImg.src = query('/preview.mjpg') + '&t=' + Date.now();
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.text();
+    }).then(function (text) {
+      if (text === null) return;
+      state.script = text;
+      state.scriptLoaded = true;
+      state.scriptRendered = false;
+      render();
+    }).catch(function () {
+      // 下一次状态轮询会重试
+    }).finally(function () {
+      state.scriptLoading = false;
+    });
   }
 
-  function switchToPolling(message) {
-    if (state.previewMode === 'stream') showToast(message);
-    state.previewMode = 'poll';
-    clearTimeout(state.previewTimeout);
-    els.previewImg.onload = null;
-    els.previewImg.onerror = null;
-    els.previewImg.removeAttribute('src');
-    els.previewImg.hidden = true;
-    els.previewEmpty.hidden = false;
-    startPollingLoop();
-  }
+  function renderTextPreview() {
+    var ready = state.stage && state.scriptLoaded && !!state.script;
+    els.previewStage.hidden = !ready;
+    els.previewEmpty.hidden = ready;
+    if (!ready) return;
 
-  function startPollingLoop() {
-    clearTimeout(state.previewTimer);
-    state.previewBusy = false;
-    previewLoop();
-  }
-
-  function previewLoop() {
-    if (state.previewMode !== 'poll') return;
-    if (state.stopped || document.hidden || !state.pin || !state.stage || !state.connected) {
-      state.previewTimer = setTimeout(previewLoop, 800);
-      return;
+    if (state.viewportWidth > 0 && state.viewportHeight > 0) {
+      els.previewWrap.style.setProperty('--stage-aspect',
+        state.viewportWidth + ' / ' + state.viewportHeight);
+      els.previewWrap.style.setProperty('--stage-ratio',
+        String(state.viewportWidth / state.viewportHeight));
     }
-    if (state.previewBusy) {
-      state.previewTimer = setTimeout(previewLoop, 100);
-      return;
+    els.previewStage.style.background = state.bg;
+    els.previewStage.style.color = state.fg;
+    if (!state.scriptRendered) {
+      els.previewText.textContent = state.script;
+      state.scriptRendered = true;
     }
 
-    state.previewBusy = true;
-    clearTimeout(state.previewTimeout);
-    state.previewTimeout = setTimeout(function () {
-      state.previewBusy = false;
-      state.previewTimer = setTimeout(previewLoop, POLL_PREVIEW_MS);
-    }, 1800);
+    var scale = previewScale();
+    if (!(scale > 0)) return;
+    els.previewText.style.fontSize = (state.fontSize * scale) + 'px';
+    els.previewText.style.lineHeight = String(state.lineHeight);
+    els.previewText.style.left = state.sideMargin + '%';
+    els.previewText.style.right = state.sideMargin + '%';
+    els.previewRemaining.textContent = '剩余 ' + state.remainingText;
+    els.previewRemaining.style.color = state.fg;
+    renderPreviewOffset();
+  }
 
-    function finish(ok) {
-      state.previewBusy = false;
-      clearTimeout(state.previewTimeout);
-      if (ok) {
-        els.previewEmpty.hidden = true;
-        els.previewImg.hidden = false;
-      } else {
-        els.previewEmpty.hidden = false;
-        els.previewImg.hidden = true;
-      }
-      if (state.previewMode === 'poll') {
-        state.previewTimer = setTimeout(previewLoop, POLL_PREVIEW_MS);
+  function renderPreviewOffset() {
+    var scale = previewScale();
+    if (!(scale > 0)) return;
+    els.previewText.style.transform =
+      'translate3d(0,' + (-state.renderOffset * scale) + 'px,0)';
+  }
+
+  function animatePreview(ts) {
+    var dt = state.lastFrameTs ? Math.min(50, ts - state.lastFrameTs) : 0;
+    state.lastFrameTs = ts;
+    if (state.stage && state.scriptLoaded && state.playing && !state.seeking) {
+      var speed = state.charCount > 0
+        ? (state.textHeight / state.charCount) * (state.cpm / 60)
+        : 0;
+      if (speed > 0) {
+        state.renderOffset = clamp(state.renderOffset + speed * (dt / 1000),
+          0, state.textHeight);
+        renderPreviewOffset();
       }
     }
-
-    els.previewImg.onload = function () { finish(true); };
-    els.previewImg.onerror = function () { finish(false); };
-    els.previewImg.src = query('/preview.jpg') + '&t=' + Date.now();
-  }
-
-  function stopPreview() {
-    state.previewMode = 'off';
-    state.previewBusy = false;
-    clearTimeout(state.previewTimer);
-    clearTimeout(state.previewTimeout);
-    els.previewImg.onload = null;
-    els.previewImg.onerror = null;
-    els.previewImg.removeAttribute('src');
-    els.previewImg.hidden = true;
-    els.previewEmpty.hidden = false;
+    requestAnimationFrame(animatePreview);
   }
 
   /* ==================== 命令 ==================== */
@@ -559,27 +548,15 @@
 
   function seekRatioFromPointer(clientY) {
     var dy = clientY - state.seekStartY;
-    var img = els.previewImg;
-    var nw = img.naturalWidth;
-    var nh = img.naturalHeight;
-    var cw = img.clientWidth;
-    var ch = img.clientHeight;
+    var rect = els.previewWrap.getBoundingClientRect();
 
-    // 手机预览只是平板画面的一张小图：把手指 CSS 像素换算成平板像素，
-    // 再除以整篇文字高度，才能和 Pad 上直接拖动 1:1 跟手。
-    if (nw > 0 && nh > 0 && cw > 0 && ch > 0
-        && state.textHeight > 0 && state.viewportWidth > 0) {
-      var scale = Math.min(cw / nw, ch / nh);
-      var displayedWidth = nw * scale;
-      if (displayedWidth > 0) {
-        var tabletPxPerCss = state.viewportWidth / displayedWidth;
-        var tabletDy = dy * tabletPxPerCss;
-        return clamp(state.seekStartProgress - tabletDy / state.textHeight, 0, 1);
-      }
+    // 预览与平板同比例：手指 1 CSS px 对应平板 viewportWidth/预览宽度 个像素。
+    if (rect.width > 0 && state.viewportWidth > 0 && state.textHeight > 0) {
+      var tabletPxPerCss = state.viewportWidth / rect.width;
+      var tabletDy = dy * tabletPxPerCss;
+      return clamp(state.seekStartProgress - tabletDy / state.textHeight, 0, 1);
     }
 
-    // 状态字段缺失时的保守兜底。
-    var rect = els.previewWrap.getBoundingClientRect();
     return clamp(state.seekStartProgress - dy / Math.max(1, rect.height), 0, 1);
   }
 
@@ -618,7 +595,9 @@
     if (!state.seeking || event.pointerId !== state.seekPointer) return;
     if (event.cancelable) event.preventDefault();
     state.progress = seekRatioFromPointer(event.clientY);
+    state.renderOffset = state.progress * state.textHeight;
     renderProgress();
+    renderPreviewOffset();
     // 前导 + 尾随节流：连续拖动时每 50ms 至少发一次，而不是等手指停下。
     sendSeekThrottled();
   }
@@ -627,6 +606,7 @@
     if (!state.seeking || (event && event.pointerId !== state.seekPointer)) return;
     var ratio = event ? seekRatioFromPointer(event.clientY) : state.progress;
     state.progress = clamp(ratio, 0, 1);
+    state.renderOffset = state.progress * state.textHeight;
     state.seeking = false;
     state.seekPointer = null;
     clearTimeout(state.seekTimer);
@@ -634,6 +614,7 @@
     state.lastSeekSent = Date.now();
     els.previewWrap.classList.remove('is-seeking');
     try { els.previewWrap.releasePointerCapture(event ? event.pointerId : 0); } catch (e) {}
+    renderPreviewOffset();
     if (send !== false) sendCommand('seekRatio', state.progress);
     scheduleState(100);
   }
@@ -658,7 +639,6 @@
       if (!state.stage) return;
       state.mirror = !state.mirror;
       els.mirrorBtn.setAttribute('aria-pressed', state.mirror ? 'true' : 'false');
-      els.previewWrap.classList.toggle('is-mirrored', state.mirror);
       sendCommand('setMirror', state.mirror);
     });
 
@@ -692,11 +672,11 @@
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
         stopPolling();
-        stopPreview();
       } else if (state.pin) {
         state.stopped = false;
         scheduleState(0);
-        if (state.stage) ensurePreview();
+        renderTextPreview();
+        fetchScript();
       }
     });
   }
@@ -752,6 +732,7 @@
     } else {
       requirePin('');
     }
+    requestAnimationFrame(animatePreview);
   }
 
   init();

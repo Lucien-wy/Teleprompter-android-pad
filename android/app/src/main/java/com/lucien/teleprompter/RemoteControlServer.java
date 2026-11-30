@@ -58,6 +58,7 @@ public class RemoteControlServer extends NanoHTTPD {
         }
 
         if (!"/api/state".equals(uri)
+            && !"/api/script".equals(uri)
             && !"/api/command".equals(uri)
             && !"/preview.jpg".equals(uri)
             && !"/preview.mjpg".equals(uri)) {
@@ -84,6 +85,17 @@ public class RemoteControlServer extends NanoHTTPD {
                 return text(Response.Status.METHOD_NOT_ALLOWED, "GET only");
             }
             return json(manager.getStateJson());
+        }
+
+        if ("/api/script".equals(uri)) {
+            if (session.getMethod() != Method.GET) {
+                return text(Response.Status.METHOD_NOT_ALLOWED, "GET only");
+            }
+            Response response = newFixedLengthResponse(Response.Status.OK,
+                "text/plain; charset=utf-8", manager.getScript());
+            addSecurityHeaders(response, false);
+            response.addHeader("Cache-Control", "no-store");
+            return response;
         }
 
         if ("/api/command".equals(uri)) {
