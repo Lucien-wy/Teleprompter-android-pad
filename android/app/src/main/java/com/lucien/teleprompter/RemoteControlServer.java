@@ -58,6 +58,7 @@ public class RemoteControlServer extends NanoHTTPD {
         }
 
         if (!"/api/state".equals(uri)
+            && !"/api/event".equals(uri)
             && !"/api/script".equals(uri)
             && !"/api/command".equals(uri)
             && !"/preview.jpg".equals(uri)
@@ -85,6 +86,19 @@ public class RemoteControlServer extends NanoHTTPD {
                 return text(Response.Status.METHOD_NOT_ALLOWED, "GET only");
             }
             return json(manager.getStateJson());
+        }
+
+        if ("/api/event".equals(uri)) {
+            if (session.getMethod() != Method.GET) {
+                return text(Response.Status.METHOD_NOT_ALLOWED, "GET only");
+            }
+            Response response = newChunkedResponse(Response.Status.OK,
+                "text/event-stream", sseStream());
+            addSecurityHeaders(response, false);
+            response.addHeader("Cache-Control", "no-store");
+            response.addHeader("Connection", "keep-alive");
+            response.addHeader("X-Accel-Buffering", "no");
+            return response;
         }
 
         if ("/api/script".equals(uri)) {
@@ -193,6 +207,54 @@ public class RemoteControlServer extends NanoHTTPD {
         addSecurityHeaders(response, false);
         response.addHeader("Cache-Control", "no-store");
         return response;
+    }
+
+    /**
+     * SSE：平板以 30Hz 发布状态时，手机只保持一条长连接，
+     * 不再每秒发 30 次 HTTP 请求，避免轮询抖动造成预览卡顿。
+     */
+    private InputStream sseStream() {
+        return new InputStream() {
+            private byte[] data = new byte[0];
+            private int offset = 0;
+            private long nextAt = 0;
+
+            @Override
+            public int read() throws IOException {
+                byte[] one = new byte[1];
+                int n = read(one, 0, 1);
+                return n < 0 ? -1 : (one[0] & 0xFF);
+            }
+
+            @Override
+            public int read(byte[] buffer, int off, int len) throws IOException {
+                while (offset >= data.length) {
+                    long now = System.currentTimeMillis();
+                    if (nextAt > now) {
+                        try {
+                            Thread.sleep(Math.min(100, nextAt - now));
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            throw new IOException("interrupted", e);
+                        }
+                        continue;
+                    }
+                    manager.touchClient();
+                    String json = manager.getStateJson();
+                    if (json == null || json.isEmpty()) {
+                        nextAt = System.currentTimeMillis() + 20;
+                        continue;
+                    }
+                    data = ("data: " + json + "\n\n").getBytes(StandardCharsets.UTF_8);
+                    offset = 0;
+                    nextAt = System.currentTimeMillis() + 33;
+                }
+                int n = Math.min(len, data.length - offset);
+                System.arraycopy(data, offset, buffer, off, n);
+                offset += n;
+                return n;
+            }
+        };
     }
 
     private void addSecurityHeaders(Response response, boolean html) {

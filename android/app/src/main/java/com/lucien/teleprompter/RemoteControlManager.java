@@ -174,6 +174,10 @@ public class RemoteControlManager {
     }
 
     /** 手机端是否在最近几秒内成功请求过状态/预览。 */
+    public void touchClient() {
+        lastClientSeen = System.currentTimeMillis();
+    }
+
     public synchronized boolean isClientActive() {
         return enabled
             && server != null

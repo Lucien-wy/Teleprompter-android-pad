@@ -52,6 +52,8 @@
     offset: 0,
     renderOffset: 0,
     previewSamples: [],
+    sse: false,
+    eventSource: null,
     textHeight: 0,
     viewportWidth: 0,
     viewportHeight: 0,
@@ -232,11 +234,58 @@
     state.pin = '';
     try { sessionStorage.removeItem(PIN_KEY); } catch (e) {}
     stopPolling();
+    stopSse();
     els.pinOverlay.hidden = false;
     els.pinError.textContent = message || '';
     updateConnUI();
     renderControls();
     setTimeout(function () { els.pinInput.focus(); }, 60);
+  }
+
+  function handleStateData(data) {
+    if (!data) return;
+    state.failures = 0;
+    state.connected = true;
+    state.lastStateAt = Date.now();
+    applyState(data);
+    updateConnUI();
+  }
+
+  function startSse() {
+    if (!window.EventSource || !state.pin || state.stopped) return;
+    stopSse();
+    var source = new EventSource(query('/api/event'));
+    state.eventSource = source;
+    state.sse = true;
+    source.onopen = function () {
+      if (state.eventSource !== source) return;
+      state.connected = true;
+      state.failures = 0;
+      updateConnUI();
+    };
+    source.onmessage = function (event) {
+      if (state.eventSource !== source) return;
+      try { handleStateData(JSON.parse(event.data)); } catch (e) {}
+    };
+    source.onerror = function () {
+      if (state.eventSource !== source) return;
+      stopSse();
+      startPolling();
+    };
+  }
+
+  function stopSse() {
+    if (state.eventSource) {
+      try { state.eventSource.close(); } catch (e) {}
+    }
+    state.eventSource = null;
+    state.sse = false;
+  }
+
+  function startPolling() {
+    if (state.sse || state.stopped || !state.pin) return;
+    if (state.stateTimer) return;
+    scheduleState(0);
   }
 
   function requestState() {
@@ -258,12 +307,7 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
     }).then(function (data) {
-      if (!data) return;
-      state.failures = 0;
-      state.connected = true;
-      state.lastStateAt = Date.now();
-      applyState(data);
-      updateConnUI();
+      handleStateData(data);
     }).catch(function (err) {
       if (err && err.name === 'AbortError') return;
       state.failures += 1;
@@ -273,6 +317,7 @@
       if (state.failures === 1) showToast('连接中断，正在重连…');
     }).finally(function () {
       if (timer) clearTimeout(timer);
+      if (state.sse) return;
       var delay = state.connected ? (state.playing ? 33 : POLL_MS) : 1000;
       scheduleState(delay);
     });
@@ -280,7 +325,7 @@
 
   function scheduleState(delay) {
     clearTimeout(state.stateTimer);
-    if (state.stopped) return;
+    if (state.stopped || state.sse) return;
     state.stateTimer = setTimeout(requestState, delay);
   }
 
@@ -558,6 +603,7 @@
     els.pinOverlay.hidden = true;
     els.pinError.textContent = '';
     try { sessionStorage.setItem(PIN_KEY, pin); } catch (e) {}
+    startSse();
     updateConnUI();
     requestState();
   }
@@ -691,9 +737,11 @@
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
         stopPolling();
+        stopSse();
       } else if (state.pin) {
         state.stopped = false;
-        scheduleState(0);
+        startSse();
+        requestState();
         renderTextPreview();
         fetchScript();
       }
