@@ -13,6 +13,7 @@
     immersiveExit: document.getElementById('immersiveExit'),
     previewWrap: document.getElementById('previewWrap'),
     previewStage: document.getElementById('previewStage'),
+    previewStill: document.getElementById('previewStill'),
     previewCanvas: document.getElementById('previewCanvas'),
     previewText: document.getElementById('previewText'),
     previewEmpty: document.getElementById('previewEmpty'),
@@ -62,6 +63,10 @@
     previewMetricsTimer: null,
     lastAnimAt: 0,
     pendingSettings: {},
+    stillKey: '',
+    stillUrl: '',
+    stillTimer: null,
+    stillTimerKey: '',
     lastSampleAt: 0,
     sampleGaps: [],
     bufferMs: PREVIEW_BUFFER_MS,
@@ -727,8 +732,65 @@
     });
   }
 
+  function scheduleStillPreview() {
+    if (!state.stage || state.playing || !state.pin) return;
+    var key = [state.offset.toFixed(0), state.fontSize, state.lineHeight,
+      state.sideMargin, state.mirror ? 1 : 0, state.cpm, state.remainingText].join('|');
+    if (state.stillKey === key) return;
+    // SSE 在暂停时也会高频重复状态，相同 key 不能重置计时器，否则永远到不了截图请求。
+    if (state.stillTimer && state.stillTimerKey === key) return;
+    if (state.stillTimer) clearTimeout(state.stillTimer);
+    state.stillTimerKey = key;
+    state.stillTimer = setTimeout(function () {
+      state.stillTimer = null;
+      state.stillTimerKey = '';
+      fetchStillPreview(key);
+    }, 220);
+  }
+
+  function fetchStillPreview(key) {
+    if (!state.stage || state.playing || !state.pin) return;
+    if (state.stillKey === key) return;
+    state.stillKey = key;
+    fetch(query('/preview.jpg') + '&t=' + Date.now(), { cache: 'no-store' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.blob();
+      }).then(function (blob) {
+        if (state.stillKey !== key) return;
+        var url = URL.createObjectURL(blob);
+        if (state.stillUrl) URL.revokeObjectURL(state.stillUrl);
+        state.stillUrl = url;
+        els.previewStill.src = url;
+        els.previewStill.hidden = false;
+        els.previewEmpty.hidden = true;
+      }).catch(function () {
+        if (state.stillKey === key) state.stillKey = '';
+      });
+  }
+
   function renderTextPreview() {
-    var ready = state.stage && state.scriptLoaded && !!state.script;
+    if (!state.stage) {
+      els.previewStill.hidden = true;
+      els.previewStage.hidden = true;
+      els.previewEmpty.hidden = false;
+      return;
+    }
+    // 暂停/静态时用平板单帧截图，精确显示真实行位置；播放时用文本预览。
+    if (!state.playing) {
+      els.previewStage.hidden = true;
+      scheduleStillPreview();
+      if (state.stillUrl) {
+        els.previewStill.hidden = false;
+        els.previewEmpty.hidden = true;
+      } else {
+        els.previewStill.hidden = true;
+        els.previewEmpty.hidden = false;
+      }
+      return;
+    }
+    els.previewStill.hidden = true;
+    var ready = state.scriptLoaded && !!state.script;
     els.previewStage.hidden = !ready;
     els.previewEmpty.hidden = ready;
     if (!ready) return;
