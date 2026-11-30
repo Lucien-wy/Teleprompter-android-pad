@@ -13,6 +13,7 @@
     immersiveExit: document.getElementById('immersiveExit'),
     previewWrap: document.getElementById('previewWrap'),
     previewStage: document.getElementById('previewStage'),
+    previewCanvas: document.getElementById('previewCanvas'),
     previewText: document.getElementById('previewText'),
     previewEmpty: document.getElementById('previewEmpty'),
     stateLabel: document.getElementById('stateLabel'),
@@ -59,6 +60,7 @@
     previewRatioKey: '',
     previewMetricsDirty: true,
     previewMetricsTimer: null,
+    lastAnimAt: 0,
     pendingSettings: {},
     lastSampleAt: 0,
     sampleGaps: [],
@@ -674,11 +676,18 @@
     if (!(rect.width > 0) || !(state.viewportWidth > 0)) return false;
     var scale = rect.width / state.viewportWidth;
     state.previewScaleValue = scale;
-    els.previewText.style.fontSize = (state.fontSize * scale) + 'px';
+    // 按平板真实字号/宽度排版，再整体缩放，保证换行和行数与平板一致。
+    els.previewCanvas.style.width = state.viewportWidth + 'px';
+    els.previewCanvas.style.height = state.viewportHeight + 'px';
+    els.previewCanvas.style.transform = 'scale(' + scale + ')';
+    els.previewText.style.fontSize = state.fontSize + 'px';
     els.previewText.style.lineHeight = String(state.lineHeight);
     els.previewText.style.left = state.sideMargin + '%';
     els.previewText.style.right = state.sideMargin + '%';
-    els.previewText.style.top = Math.max(84 * scale, rect.height * 0.16) + 'px';
+    els.previewText.style.top = Math.max(84, state.viewportHeight * 0.16) + 'px';
+    // 排版或缩放变化后，直接对齐平板最新绝对 offset，避免重排后差一行。
+    state.previewSamples = [];
+    state.renderOffset = state.offset;
     return true;
   }
 
@@ -765,13 +774,21 @@
   }
 
   function renderPreviewOffset() {
-    var scale = state.previewScaleValue;
-    if (!(scale > 0)) return;
+    if (!(state.previewScaleValue > 0)) return;
+    // canvas 已整体缩放，这里只用平板像素平移，避免二次缩放误差。
     els.previewText.style.transform =
-      'translate3d(0,' + (-state.renderOffset * scale) + 'px,0)';
+      'translate3d(0,' + (-state.renderOffset) + 'px,0)';
   }
 
   function animatePreview() {
+    var nowFrame = performance.now();
+    if (state.lastAnimAt && nowFrame - state.lastAnimAt > 400) {
+      // 主线程被首次排版/GC 冻结后，丢弃旧样本并直接对齐最新真实 offset。
+      state.previewSamples = [];
+      state.renderOffset = state.offset;
+      renderPreviewOffset();
+    }
+    state.lastAnimAt = nowFrame;
     if (state.stage && state.scriptLoaded && state.playing &&
         !state.seeking && state.previewSamples.length > 0) {
       var target = performance.now() - state.bufferMs;
@@ -1032,6 +1049,8 @@
         state.stopped = false;
         startSse();
         requestState();
+        state.previewSamples = [];
+        state.renderOffset = state.offset;
         renderTextPreview();
         fetchScript();
         ensureAwake();

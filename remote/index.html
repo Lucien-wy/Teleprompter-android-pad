@@ -7,7 +7,7 @@
   <meta name="format-detection" content="telephone=no">
   <title>提词器 · 远程遥控</title>
   <link rel="icon" href="icon.png" type="image/png">
-  <link rel="stylesheet" href="remote.css?v=1212">
+  <link rel="stylesheet" href="remote.css?v=1213">
 </head>
 <body>
   <div class="app">
@@ -27,7 +27,9 @@
       <section class="preview-card">
         <div id="previewWrap" class="preview-wrap">
           <div id="previewStage" class="preview-stage" hidden>
-            <div id="previewText" class="preview-text"></div>
+            <div id="previewCanvas" class="preview-canvas">
+              <div id="previewText" class="preview-text"></div>
+            </div>
           </div>
           <div id="previewEmpty" class="preview-empty">
             <strong>预览等待中</strong>
@@ -131,6 +133,6 @@
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
   <button id="immersiveExit" class="immersive-exit" type="button" hidden>退出沉浸</button>
 
-  <script src="remote.js?v=1212"></script>
+  <script src="remote.js?v=1213"></script>
 </body>
 </html>
