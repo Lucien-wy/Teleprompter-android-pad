@@ -13,6 +13,7 @@
     immersiveExit: document.getElementById('immersiveExit'),
     previewWrap: document.getElementById('previewWrap'),
     previewStage: document.getElementById('previewStage'),
+    previewLines: document.getElementById('previewLines'),
     previewText: document.getElementById('previewText'),
     previewEmpty: document.getElementById('previewEmpty'),
     stateLabel: document.getElementById('stateLabel'),
@@ -546,6 +547,10 @@
       state.bufferMs = PREVIEW_BUFFER_MS;
       state.previewMetricsDirty = true;
       state.previewLayoutKey = '';
+      state.lineLayoutKey = '';
+      state.lines = [];
+      state.linesLoadedVersion = 0;
+      state.linesFailed = false;
       state.pendingSettings = {};
       if (state.previewMetricsTimer) {
         clearTimeout(state.previewMetricsTimer);
@@ -563,6 +568,7 @@
     state.viewportWidth = Number(data.viewportWidth) || 0;
     state.viewportHeight = Number(data.viewportHeight) || 0;
     state.charCount = Number(data.charCount) || 0;
+    state.linesVersion = Number(data.linesVersion) || 0;
     state.bg = data.bg || '#000000';
     state.fg = data.fg || '#ffffff';
     if (!state.seeking) {
@@ -596,6 +602,10 @@
     }
     render();
     fetchScript();
+    if (state.stage && state.linesVersion > 0 &&
+        state.linesVersion !== state.linesLoadedVersion) {
+      fetchLines();
+    }
   }
 
   function renderProgress() {
@@ -718,8 +728,50 @@
     });
   }
 
+  function fetchLines() {
+    if (!state.stage || !state.connected || !state.pin) return;
+    if (state.linesLoading) return;
+    var version = state.linesVersion;
+    state.linesLoading = true;
+    state.linesFailed = false;
+    fetch(query('/api/lines'), { cache: 'no-store' }).then(function (res) {
+      if (res.status === 401) {
+        requirePin('PIN 已失效，请重新输入。');
+        return null;
+      }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      if (!data || !Array.isArray(data.lines)) return;
+      state.lines = data.lines;
+      state.linesLoadedVersion = version;
+      state.lineLayoutKey = '';
+      state.linesFailed = false;
+      render();
+    }).catch(function () {
+      state.linesFailed = true;
+      render();
+    }).finally(function () {
+      state.linesLoading = false;
+    });
+  }
+
   function renderTextPreview() {
-    var ready = state.stage && state.scriptLoaded && !!state.script;
+    var lineMode = state.stage && state.lines.length > 0;
+    var waitingLines = state.stage && state.linesVersion > 0 &&
+      !lineMode && !state.linesFailed;
+    if (waitingLines) {
+      els.previewStage.hidden = true;
+      els.previewLines.hidden = true;
+      els.previewText.hidden = false;
+      els.previewEmpty.hidden = false;
+      var emptyStrong = els.previewEmpty.querySelector('strong');
+      var emptySpan = els.previewEmpty.querySelector('span');
+      if (emptyStrong) emptyStrong.textContent = '预览准备中';
+      if (emptySpan) emptySpan.textContent = '正在同步平板真实换行…';
+      return;
+    }
+    var ready = state.stage && (lineMode || (state.scriptLoaded && !!state.script));
     els.previewStage.hidden = !ready;
     els.previewEmpty.hidden = ready;
     if (!ready) return;
@@ -737,6 +789,14 @@
       els.previewStage.style.background = state.bg;
       els.previewStage.style.color = state.fg;
     }
+    if (lineMode) {
+      els.previewText.hidden = true;
+      els.previewLines.hidden = false;
+      renderLinePreview();
+      return;
+    }
+    els.previewLines.hidden = true;
+    els.previewText.hidden = false;
     if (!state.scriptRendered) {
       els.previewText.textContent = state.script;
       state.scriptRendered = true;
@@ -764,16 +824,53 @@
     renderPreviewOffset();
   }
 
+  function renderLinePreview() {
+    var rect = els.previewWrap.getBoundingClientRect();
+    if (!(rect.width > 0) || !(state.viewportWidth > 0)) return;
+    var scale = rect.width / state.viewportWidth;
+    state.previewScaleValue = scale;
+    var key = [state.linesLoadedVersion, state.viewportWidth, state.viewportHeight,
+      scale, state.fontSize, state.lineHeight, state.sideMargin].join('|');
+    if (key === state.lineLayoutKey) {
+      renderPreviewOffset();
+      return;
+    }
+    state.lineLayoutKey = key;
+    var lead = Math.max(84, state.viewportHeight * 0.16) * scale;
+    var lineHeight = state.fontSize * state.lineHeight * scale;
+    var font = state.fontSize * scale;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < state.lines.length; i++) {
+      var div = document.createElement('div');
+      div.className = 'preview-line';
+      div.style.top = (lead + i * lineHeight) + 'px';
+      div.style.fontSize = font + 'px';
+      div.style.lineHeight = String(state.lineHeight);
+      div.style.left = state.sideMargin + '%';
+      div.style.right = state.sideMargin + '%';
+      div.textContent = state.lines[i];
+      frag.appendChild(div);
+    }
+    els.previewLines.textContent = '';
+    els.previewLines.appendChild(frag);
+    renderPreviewOffset();
+  }
+
   function renderPreviewOffset() {
     var scale = state.previewScaleValue;
     if (!(scale > 0)) return;
-    els.previewText.style.transform =
-      'translate3d(0,' + (-state.renderOffset * scale) + 'px,0)';
+    if (state.stage && state.lines.length > 0 && !els.previewLines.hidden) {
+      els.previewLines.style.transform =
+        'translate3d(0,' + (-state.renderOffset * scale) + 'px,0)';
+    } else {
+      els.previewText.style.transform =
+        'translate3d(0,' + (-state.renderOffset * scale) + 'px,0)';
+    }
   }
 
   function animatePreview() {
-    if (state.stage && state.scriptLoaded && state.playing &&
-        !state.seeking && state.previewSamples.length > 0) {
+    if (state.stage && (state.scriptLoaded || state.lines.length > 0) &&
+        state.playing && !state.seeking && state.previewSamples.length > 0) {
       var target = performance.now() - state.bufferMs;
       while (state.previewSamples.length > 2 &&
              state.previewSamples[1].t <= target) {

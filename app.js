@@ -110,6 +110,7 @@
     pausedByUser: false,
     offset: 0,
     metrics: { textHeight: 0, charCount: 0, pxPerSec: 0 },
+    previewLinesVersion: 0,
     colorPanelOpen: false,
     controlsHidden: false,
     demo: false,
@@ -121,6 +122,7 @@
   var lastFrameTs = 0;
   var textSaveTimer = null;
   var settingsSaveTimer = null;
+  var previewLinesTimer = null;
   var toastTimer = null;
   var resizeTimer = null;
   var gesture = null;
@@ -689,6 +691,54 @@
     }
 
     updateTransform();
+    schedulePreviewLines();
+  }
+
+  function extractPreviewLines() {
+    if (state.view !== 'stage' || !els.scriptText.firstChild) return [];
+    var node = els.scriptText.firstChild;
+    if (node.nodeType !== 3) return [];
+    var text = node.textContent || '';
+    if (!text) return [];
+    var range = document.createRange();
+    var lines = [];
+    var current = null;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      if (ch === '\n') {
+        lines.push(current ? current.text : '');
+        current = null;
+        continue;
+      }
+      if (ch === '\r') continue;
+      range.setStart(node, i);
+      range.setEnd(node, i + 1);
+      var rect = range.getBoundingClientRect();
+      if (!current || Math.abs(rect.top - current.top) > 1) {
+        if (current) lines.push(current.text);
+        current = { top: rect.top, text: '' };
+      }
+      current.text += ch;
+    }
+    if (current) lines.push(current.text);
+    return lines;
+  }
+
+  function schedulePreviewLines() {
+    if (state.view !== 'stage') return;
+    if (previewLinesTimer) clearTimeout(previewLinesTimer);
+    previewLinesTimer = setTimeout(function () {
+      previewLinesTimer = null;
+      var bridge = window.TeleprompterRemoteNative;
+      if (!bridge || typeof bridge.setPreviewLines !== 'function') return;
+      var lines = extractPreviewLines();
+      if (!lines.length) return;
+      try {
+        bridge.setPreviewLines(JSON.stringify({ v: 1, lines: lines }));
+        state.previewLinesVersion += 1;
+        publishRemoteState();
+      } catch (e) {}
+    }, 60);
   }
 
   function syncBottomOffset() {
@@ -1114,6 +1164,7 @@
       remainingSeconds: remaining,
       remainingText: C.formatDuration(remaining),
       charCount: state.metrics.charCount,
+      linesVersion: state.previewLinesVersion,
       controlsHidden: !!state.controlsHidden,
       ts: Date.now()
     };

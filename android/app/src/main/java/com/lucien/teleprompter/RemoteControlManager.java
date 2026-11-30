@@ -59,6 +59,7 @@ public class RemoteControlManager {
     private volatile long lastClientSeen;
     private volatile long lastCommandAt;
     private volatile String script = "";
+    private volatile String previewLines = "";
     private volatile long generation;
 
     public RemoteControlManager(Activity activity, WebView webView) {
@@ -212,6 +213,14 @@ public class RemoteControlManager {
 
     public String getScript() {
         return script;
+    }
+
+    public void setPreviewLines(String json) {
+        previewLines = json == null ? "" : json;
+    }
+
+    public String getPreviewLines() {
+        return previewLines;
     }
 
     public void publishState(String json) {

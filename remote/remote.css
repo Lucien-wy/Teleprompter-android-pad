@@ -95,6 +95,12 @@ html.is-immersive .topbar { display: none; }
   position: absolute; inset: 0; overflow: hidden;
   background: #000; color: #fff; contain: layout paint style;
 }
+.preview-lines { position: absolute; inset: 0; will-change: transform; }
+.preview-line {
+  position: absolute; left: 0; right: 0;
+  white-space: pre; text-align: center;
+  font-weight: 500; letter-spacing: 0.01em; pointer-events: none;
+}
 .preview-text {
   position: absolute; top: 16%; left: 0; right: 0;
   contain: layout paint style;

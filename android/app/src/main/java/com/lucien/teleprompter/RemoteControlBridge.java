@@ -22,6 +22,11 @@ public class RemoteControlBridge {
     }
 
     @JavascriptInterface
+    public void setPreviewLines(String json) {
+        manager.setPreviewLines(json);
+    }
+
+    @JavascriptInterface
     public boolean isClientActive() {
         return manager.isClientActive();
     }
