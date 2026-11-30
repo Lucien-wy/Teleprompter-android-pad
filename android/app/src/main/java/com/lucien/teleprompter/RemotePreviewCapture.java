@@ -25,7 +25,7 @@ public class RemotePreviewCapture {
     private static final String TAG = "RemotePreview";
     private static final int MAX_WIDTH = 720;
     private static final int JPEG_QUALITY = 55;
-    private static final long CACHE_MS = 120L;
+    private static final long CACHE_MS = 40L;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final AtomicBoolean inFlight = new AtomicBoolean(false);

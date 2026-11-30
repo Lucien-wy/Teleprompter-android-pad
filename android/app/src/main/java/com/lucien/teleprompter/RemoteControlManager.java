@@ -36,6 +36,7 @@ public class RemoteControlManager {
     private static final int MAX_STATE_BYTES = 8192;
     private static final int MAX_PIN_FAILURES = 5;
     private static final long LOCKOUT_MS = 30_000L;
+    private static final long CLIENT_TIMEOUT_MS = 4_000L;
 
     private static final String INITIAL_STATE = "{"
         + "\"v\":1,\"view\":\"edit\",\"playing\":false,\"completed\":false,"
@@ -55,6 +56,7 @@ public class RemoteControlManager {
     private boolean enabled;
     private int failedPinAttempts;
     private long lockoutUntil;
+    private volatile long lastClientSeen;
 
     public RemoteControlManager(Activity activity, WebView webView) {
         this.activity = activity;
@@ -123,6 +125,7 @@ public class RemoteControlManager {
         enabled = false;
         pin = null;
         port = 0;
+        lastClientSeen = 0;
         Log.i(TAG, "Remote server stopped");
     }
 
@@ -154,6 +157,14 @@ public class RemoteControlManager {
 
     public synchronized boolean isEnabled() {
         return enabled;
+    }
+
+    /** 手机端是否在最近几秒内成功请求过状态/预览。 */
+    public synchronized boolean isClientActive() {
+        return enabled
+            && server != null
+            && lastClientSeen > 0
+            && System.currentTimeMillis() - lastClientSeen < CLIENT_TIMEOUT_MS;
     }
 
     public synchronized String getPin() {
@@ -200,7 +211,8 @@ public class RemoteControlManager {
                 case "setCpm":
                 case "setFontSize":
                 case "setLineHeight":
-                case "setSideMargin": {
+                case "setSideMargin":
+                case "seekRatio": {
                     Object raw = command.opt("value");
                     if (!(raw instanceof Number)) return false;
                     normalized.put("value", ((Number) raw).doubleValue());
@@ -258,6 +270,7 @@ public class RemoteControlManager {
         if (ok) {
             failedPinAttempts = 0;
             lockoutUntil = 0;
+            lastClientSeen = System.currentTimeMillis();
             return true;
         }
 

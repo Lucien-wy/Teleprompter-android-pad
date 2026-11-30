@@ -1,8 +1,8 @@
-# 提词器 · PAD 提词工具 V1.1.0
+# 提词器 · PAD 提词工具 V1.1.1
 
 为平板（iPad / Android 平板）设计的轻量提词器：纯静态网页，也可打包成无需互联网的 Android APK；V1.1.0 起支持手机局域网遥控。编辑页上方是约五分之二屏高的输入框，下方直接列出最近 10 条历史文稿，滑动即可选择；一键进入沉浸式提词界面，可调字号、行距、两侧页边距、滚动速度、背景/文字颜色，文字默认居中对齐，支持左右镜像，实时显示按当前速度计算的剩余时间。
 
-V1.1.0 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），新增**手机局域网遥控**：手机连接同一 Wi-Fi/热点后，可在浏览器里查看提词画面预览，并远程调整字号、速度、行距、边距、镜像与播放状态。语音识别接口仍为预留，未申请麦克风权限。
+V1.1.1 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），新增**手机局域网遥控**：手机连接同一 Wi-Fi/热点后，可在浏览器里查看提词画面预览，并远程调整字号、速度、行距、边距、镜像与播放状态。语音识别接口仍为预留，未申请麦克风权限。
 
 ![提词舞台预览](preview/stage.png)
 
@@ -21,8 +21,8 @@ V1.1.0 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），�
 - **进度恢复**：中途退出或刷新后再次进入，可回到上次位置；点「重来」回到开头。
 - **完成态**：播放到结尾自动停止并提示，可一键重播。
 - **屏幕常亮**：在支持的环境下自动申请 Wake Lock（见“已知限制”）。
-- **手机遥控**：Android APK 可在同一热点/局域网内用手机浏览器查看约 4 fps 的提词画面，并调整字号、速度、行距、边距、镜像、播放/暂停/重来；服务需主动开启，带 6 位 PIN 保护。
-- **Android APK**：V1.1.0 固定签名，页面与遥控服务全部打包在 APK 内；`INTERNET` 权限只用于监听本地端口，不访问外网。
+- **手机遥控**：Android APK 可在同一热点/局域网内用手机浏览器查看实时 MJPEG 提词画面（约 15 fps），并调整字号、速度、行距、边距、镜像、播放/暂停/重来；服务需主动开启，带 6 位 PIN 保护。
+- **Android APK**：V1.1.1 固定签名，页面与遥控服务全部打包在 APK 内；`INTERNET` 权限只用于监听本地端口，不访问外网。
 - **语音接口预留**：只提供 `TeleprompterVoice` 接口与纯逻辑对齐函数，不启用麦克风、不联网。
 
 ## 快速开始
@@ -58,7 +58,7 @@ Android 平板使用 Chrome 打开同一地址，通过菜单「添加到主屏�
 
 > 不需要服务器时，也可以把项目目录交给任意静态托管服务；但直接双击 `index.html` 以 `file://` 打开会受浏览器安全限制，剪贴板等能力不可用，不推荐。
 
-## 手机遥控（V1.1.0 新增）
+## 手机遥控（V1.1.0 起）
 
 手机遥控让拍摄者在镜头外查看提词画面并调整提词参数，不需要安装手机 App，只需要手机浏览器与平板在同一局域网。
 
@@ -67,35 +67,38 @@ Android 平板使用 Chrome 打开同一地址，通过菜单「添加到主屏�
 1. 平板连接**手机热点**或与手机连接**同一 Wi-Fi**。
 2. 平板提词器编辑页点「手机遥控」；平板会显示地址、6 位 PIN 和二维码。
 3. 手机扫码，或在手机浏览器输入平板显示的地址并输入 PIN。
-4. 平板进入提词页后，手机遥控页会显示约 4 fps 的画面预览、进度、剩余时间、当前速度和字号。
+4. 平板进入提词页后，手机遥控页会显示实时 MJPEG 画面预览（约 15 fps）、进度、剩余时间、当前速度和字号。
 5. 手机端可以调整速度、字号、行距、边距、镜像，以及播放/暂停/重来。
+6. 在手机预览画面上**上下拖动**可以直接调整当前进度；平板会同步跳转并暂停。
+7. 手机端开启镜像时，只改变平板显示；手机预览会自动反向翻转回正常方向，方便观看。
+8. 手机遥控在线时，平板进入提词页会自动隐藏底部控件、进度条和状态提示，只保留文字与剩余时间；断开后恢复。
 
 ### 安全与限制
 
 - 遥控服务只在用户主动开启、且 App 位于前台时监听；App 退到后台或锁屏后服务停止。
 - 6 位 PIN 每次开启重新生成；连续 5 次错误会限流 30 秒。
 - 服务只监听局域网端口，不代理、不访问任何外部服务器；手机遥控页没有外部 CDN、字体或图片。
-- 预览是约 4 fps 的 JPEG 画面，定位为“监控滚动位置和速度”，不是 30 fps 视频。若后续需要流畅视频，可另做 WebRTC/MediaProjection 阶段。
+- 预览默认使用约 15 fps 的 MJPEG 流；若手机浏览器不支持，会自动回退到兼容的图片轮询模式。它不是 30 fps 视频，若后续需要更高流畅度，可另做 WebRTC/MediaProjection 阶段。
 - 手机热点没有互联网也可以使用；Android 提示“无互联网”时选择保持连接。
 - 同一 Wi-Fi 下若路由器启用了 AP isolation，手机可能无法访问平板；优先使用手机热点。
 - 平板与手机必须在同一子网；手机使用移动数据时，局域网地址仍可访问。
 - 预览只捕获提词器 App 的画面，不采集摄像头画面，也不录音。
 
-## Android APK（V1.1.0）
+## Android APK（V1.1.1）
 
-V1.1.0 提供固定签名的 release APK，签名密钥只保存在本机 `.signing/`，已加入 `.gitignore`，不会提交到公开仓库。
+V1.1.1 提供固定签名的 release APK，签名密钥只保存在本机 `.signing/`，已加入 `.gitignore`，不会提交到公开仓库。
 
 - 仓库：<https://github.com/Lucien-wy/Teleprompter-android-pad>
-- **本地 APK**：[dist/teleprompter-v1.1.0-release.apk](dist/teleprompter-v1.1.0-release.apk)
-- 本地 APK SHA-256：`bcd58f15c5e3f47dbadd851ee5d1e64793af8ecc99cd7a03366aae81906e2c0c`
+- **本地 APK**：[dist/teleprompter-v1.1.1-release.apk](dist/teleprompter-v1.1.1-release.apk)
+- 本地 APK SHA-256：`11454777afd8709b30ba40b066ccd0807a81fbe63a4e88e9fa7025f044b382ae`
 - 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
-- 包名/版本：`com.lucien.teleprompter` / versionCode 1005 / versionName 1.1.0
+- 包名/版本：`com.lucien.teleprompter` / 本地 versionCode 106 / versionName 1.1.1
 - 权限：`android.permission.INTERNET`（仅本地监听）；无 `RECORD_AUDIO`、定位、存储权限
-- GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.1.0>（签名工作流运行后创建/更新）
+- GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.1.1>（签名工作流运行后创建/更新）
 
 ### 安装与升级
 
-1. 已安装 V1.0.0（versionCode 104）或本地 release：可直接覆盖安装 V1.1.0，不需要卸载。
+1. 已安装 V1.0.0（104）或 V1.1.0（1005）：可直接覆盖安装 V1.1.1，不需要卸载。
 2. 如果平板仍是更早的 CI debug 签名包，签名不同，需卸载一次。
 3. 之后所有使用同一把 `.signing/release.jks` 签名、且 versionCode 递增的 APK 都可以直接覆盖安装。
 
@@ -105,7 +108,7 @@ V1.1.0 提供固定签名的 release APK，签名密钥只保存在本机 `.sign
 - 密码：`.signing/keystore.properties`。**务必把整个 `.signing/` 目录备份到安全位置；丢失后无法再覆盖升级。**
 - GitHub Actions 使用 encrypted secrets；当前仓库使用单个 `TELEPROMPT` secret，内容为 `.signing/github-secrets.txt` 整份文件；工作流会自动解析。
 - 也支持拆成四个独立 secret：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
-- 运行 **Build Signed Release APK** 工作流（手动或 tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1005，高于 V1.0.0 的 104。
+- 运行 **Build Signed Release APK** 工作流（手动或 tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1006+，高于已安装的 1005。
 - 普通 `android.yml` 只构建 debug 测试包，不上传 GitHub Release。
 - CI 会检查 APK 存在 `INTERNET`、没有 `RECORD_AUDIO`，并用 `apksigner` 校验签名。
 
@@ -231,7 +234,7 @@ ASR 引擎（Android SpeechRecognizer / 本地模型）
 - **iPad Safari 不支持页面级全屏 API**：进入提词页会铺满当前视口并隐藏页面内容，但 Safari 地址栏仍在。推荐「添加到主屏幕」启动；需要绝对沉浸时配合「引导式访问」。
 - **局域网 `http://` 不是安全上下文**：`navigator.clipboard.readText()` 与 Wake Lock（屏幕常亮）通常不可用。此时「粘贴」会提示长按编辑区粘贴；屏幕常亮可在 iPad 设置中关闭自动锁定，或使用引导式访问。若将页面部署到 HTTPS，这两项能力会自动启用。
 - **Web 版**未注册 Service Worker，因此需要本地/局域网服务器保持运行；**Android APK 无需互联网**，提词和局域网遥控都不依赖外部服务器。
-- **Android V1.1.0** 使用固定 release 签名；从旧 debug 包迁移需卸载一次，之后同签名版本可直接覆盖。APK 声明 `INTERNET`，只用于局域网监听。
+- **Android V1.1.1** 使用固定 release 签名；从旧 debug 包迁移需卸载一次，之后同签名版本可直接覆盖。APK 声明 `INTERNET`，只用于局域网监听。
 - **语音识别仍未启用**：没有语音 UI、没有 `RECORD_AUDIO` 权限；仅预留 `TeleprompterVoice` 接口与对齐函数。
 - 镜像为**左右水平翻转**（文字与底部剩余时间同步翻转，用于提词器分光镜/反射玻璃），不包含上下翻转。
 - 历史记录最多保留 10 条；不提供多稿件库、分类管理与云同步。
@@ -239,13 +242,13 @@ ASR 引擎（Android SpeechRecognizer / 本地模型）
 
 ## 自测
 
-页面内置核心逻辑自测（字数统计、时间格式、速度换算、剩余时间、设置校验、历史记录、语音对齐、遥控命令等 148 项断言）：
+页面内置核心逻辑自测（字数统计、时间格式、速度换算、剩余时间、设置校验、历史记录、语音对齐、遥控命令等 152 项断言）：
 
 ```
 http://127.0.0.1:8000/tests.html
 ```
 
-全部通过时页面顶部显示绿色「全部通过（148 项断言）」；开发时也可用 Chrome headless 检查 `<html data-pass="true">`。
+全部通过时页面顶部显示绿色「全部通过（152 项断言）」；开发时也可用 Chrome headless 检查 `<html data-pass="true">`。
 
 ## 目录结构
 

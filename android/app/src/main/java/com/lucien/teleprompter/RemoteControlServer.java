@@ -59,7 +59,8 @@ public class RemoteControlServer extends NanoHTTPD {
 
         if (!"/api/state".equals(uri)
             && !"/api/command".equals(uri)
-            && !"/preview.jpg".equals(uri)) {
+            && !"/preview.jpg".equals(uri)
+            && !"/preview.mjpg".equals(uri)) {
             return text(Response.Status.NOT_FOUND, "Not found");
         }
 
@@ -101,6 +102,26 @@ public class RemoteControlServer extends NanoHTTPD {
                 return json("{\"ok\":true}");
             } catch (Exception e) {
                 return text(Response.Status.BAD_REQUEST, "Invalid JSON");
+            }
+        }
+
+        if ("/preview.mjpg".equals(uri)) {
+            if (session.getMethod() != Method.GET) {
+                return text(Response.Status.METHOD_NOT_ALLOWED, "GET only");
+            }
+            if (!manager.isStageActive()) {
+                return text(Response.Status.NOT_FOUND, "Not in stage");
+            }
+            try {
+                Response response = newChunkedResponse(
+                    Response.Status.OK,
+                    "multipart/x-mixed-replace; boundary=frame",
+                    new MjpegStream(manager));
+                addSecurityHeaders(response, false);
+                response.addHeader("Cache-Control", "no-store");
+                return response;
+            } catch (IOException e) {
+                return text(Response.Status.SERVICE_UNAVAILABLE, "Preview unavailable");
             }
         }
 

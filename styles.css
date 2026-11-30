@@ -525,6 +525,14 @@ textarea {
 
 .stage-view.is-controls-hidden .controls { display: none; }
 
+.stage-view.is-remote-hidden .progress-bar,
+.stage-view.is-remote-hidden .status-badge,
+.stage-view.is-remote-hidden .controls,
+.stage-view.is-remote-hidden .quick-controls,
+.stage-view.is-remote-hidden .show-controls {
+  display: none;
+}
+
 .controls-main {
   display: flex;
   align-items: center;

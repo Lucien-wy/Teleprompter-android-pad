@@ -21,13 +21,14 @@
 
     <main class="content">
       <section class="preview-card">
-        <div class="preview-wrap">
-          <img id="previewImg" alt="平板提词画面预览" hidden>
+        <div id="previewWrap" class="preview-wrap">
+          <img id="previewImg" alt="平板提词画面预览" draggable="false" hidden>
           <div id="previewEmpty" class="preview-empty">
             <strong>预览等待中</strong>
             <span>平板开始提词后显示画面</span>
           </div>
-          <span id="previewBadge" class="preview-badge">约 4 fps</span>
+          <span id="previewBadge" class="preview-badge">实时预览</span>
+          <div id="previewHint" class="preview-hint">上下拖动调整进度</div>
         </div>
         <div class="status-row">
           <div class="status-main">

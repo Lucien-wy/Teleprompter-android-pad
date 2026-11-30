@@ -247,6 +247,10 @@
       eq('remote 边距上限', C.normalizeRemoteCommand({ action: 'setSideMargin', value: 99 }).value, 20);
       eq('remote 镜像布尔', C.normalizeRemoteCommand({ action: 'setMirror', value: true }).value, true);
       eq('remote 镜像拒绝字符串', C.normalizeRemoteCommand({ action: 'setMirror', value: 'true' }), null);
+      eq('remote 进度 0.5', C.normalizeRemoteCommand({ action: 'seekRatio', value: 0.5 }).value, 0.5);
+      eq('remote 进度下限', C.normalizeRemoteCommand({ action: 'seekRatio', value: -1 }).value, 0);
+      eq('remote 进度上限', C.normalizeRemoteCommand({ action: 'seekRatio', value: 2 }).value, 1);
+      eq('remote 进度非数字', C.normalizeRemoteCommand({ action: 'seekRatio', value: 'x' }), null);
 
       /* ---- 常量 ---- */
       eq('LIMITS 字号范围', C.LIMITS.fontSize.min + '-' + C.LIMITS.fontSize.max, '100-300');

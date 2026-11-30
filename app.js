@@ -125,6 +125,7 @@
   var resizeTimer = null;
   var gesture = null;
   var wakeLock = null;
+  var remoteAutoHidden = false;
   var safeBottomCache = null;
 
   /* ==================== 工具 ==================== */
@@ -648,6 +649,21 @@
     updateRemaining(true);
   }
 
+  function seekToRatio(ratio) {
+    if (state.view !== 'stage') return;
+    var T = state.metrics.textHeight;
+    if (!(T > 0)) return;
+    var value = Number(ratio);
+    if (!isFinite(value)) return;
+    if (state.playing) pause();
+    state.completed = false;
+    state.offset = clamp(value, 0, 1) * T;
+    updateTransform();
+    updateProgressBar();
+    updateRemaining(true);
+    saveProgress();
+  }
+
   function measureLayout() {
     if (state.view !== 'stage') return;
 
@@ -902,6 +918,7 @@
     state.pausedByUser = false;
     state.offset = 0;
     state.controlsHidden = false;
+    remoteAutoHidden = false;
     state.colorPanelOpen = false;
 
     saveTextNow();
@@ -914,6 +931,7 @@
     els.editView.hidden = true;
     els.stageView.hidden = false;
     els.stageView.classList.remove('is-controls-hidden');
+    els.stageView.classList.remove('is-remote-hidden');
     els.showControlsBtn.hidden = true;
     els.quickControls.hidden = true;
 
@@ -934,6 +952,7 @@
       updateProgressBar();
       updatePlayUI();
       syncBottomOffset();
+      syncRemoteControls();
     });
   }
 
@@ -948,6 +967,7 @@
     }
     lastFrameTs = 0;
     state.controlsHidden = false;
+    remoteAutoHidden = false;
 
     exitFullscreenSafe();
     releaseWakeLock();
@@ -955,6 +975,7 @@
 
     els.stageView.hidden = true;
     els.stageView.classList.remove('is-controls-hidden');
+    els.stageView.classList.remove('is-remote-hidden');
     els.showControlsBtn.hidden = true;
     els.quickControls.hidden = true;
     els.editView.hidden = false;
@@ -1129,6 +1150,9 @@
       case 'setMirror':
         if (state.settings.mirror !== normalized.value) toggleMirror();
         break;
+      case 'seekRatio':
+        seekToRatio(normalized.value);
+        break;
       default:
         return false;
     }
@@ -1222,10 +1246,43 @@
   function showControls() {
     state.controlsHidden = false;
     els.stageView.classList.remove('is-controls-hidden');
+    els.stageView.classList.remove('is-remote-hidden');
     els.showControlsBtn.hidden = true;
     els.quickControls.hidden = true;
     syncBottomOffset();
     requestAnimationFrame(syncBottomOffset);
+  }
+
+  function hideControlsForRemote() {
+    state.controlsHidden = true;
+    els.stageView.classList.add('is-controls-hidden');
+    els.stageView.classList.add('is-remote-hidden');
+    closeColorPanel();
+    els.showControlsBtn.hidden = true;
+    els.quickControls.hidden = true;
+    syncBottomOffset();
+  }
+
+  function syncRemoteControls() {
+    if (state.view !== 'stage') {
+      remoteAutoHidden = false;
+      return;
+    }
+    var bridge = window.TeleprompterRemoteNative;
+    if (!bridge || typeof bridge.isClientActive !== 'function') return;
+
+    var active = false;
+    try { active = !!bridge.isClientActive(); } catch (e) {}
+
+    if (active) {
+      if (!remoteAutoHidden) {
+        remoteAutoHidden = true;
+        if (!state.controlsHidden) hideControlsForRemote();
+      }
+    } else if (remoteAutoHidden) {
+      remoteAutoHidden = false;
+      showControls();
+    }
   }
 
   /* ==================== 手势 ==================== */
@@ -1613,7 +1670,10 @@
       getSnapshot: remoteSnapshot
     };
     publishRemoteState();
-    setInterval(publishRemoteState, 250);
+    setInterval(function () {
+      publishRemoteState();
+      syncRemoteControls();
+    }, 250);
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () {

@@ -345,6 +345,11 @@
         if (typeof src.value !== 'boolean') return null;
         return { action: action, value: src.value };
 
+      case 'seekRatio':
+        value = Number(src.value);
+        if (!isFinite(value)) return null;
+        return { action: action, value: clamp(value, 0, 1) };
+
       default:
         return null;
     }

@@ -20,4 +20,9 @@ public class RemoteControlBridge {
     public void showPanel() {
         manager.showPanel();
     }
+
+    @JavascriptInterface
+    public boolean isClientActive() {
+        return manager.isClientActive();
+    }
 }
