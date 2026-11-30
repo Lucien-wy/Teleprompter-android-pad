@@ -1,0 +1,200 @@
+package com.lucien.teleprompter;
+
+import android.app.Activity;
+import android.content.res.AssetManager;
+import android.util.Log;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
+import fi.iki.elonen.NanoHTTPD;
+
+/**
+ * 只服务于本地局域网的遥控 HTTP 服务。
+ * - 静态遥控页公开加载；
+ * - 状态/命令/预览必须带 PIN；
+ * - 不代理、不访问任何外部地址。
+ */
+public class RemoteControlServer extends NanoHTTPD {
+
+    private static final String TAG = "RemoteControlServer";
+    private static final int MAX_COMMAND_BYTES = 4096;
+    private static final String CSP =
+        "default-src 'self'; img-src 'self' data:; connect-src 'self'; "
+        + "script-src 'self'; style-src 'self' 'unsafe-inline'; "
+        + "base-uri 'none'; form-action 'self'";
+
+    private final AssetManager assets;
+    private final RemoteControlManager manager;
+
+    public RemoteControlServer(Activity activity, RemoteControlManager manager, int port) {
+        super(port);
+        this.assets = activity.getAssets();
+        this.manager = manager;
+    }
+
+    @Override
+    public Response serve(IHTTPSession session) {
+        String uri = session.getUri();
+
+        // 静态遥控页不要求 PIN，页面内的 API 才校验。
+        if ("/".equals(uri) || "/index.html".equals(uri)) {
+            return asset("remote/index.html", "text/html; charset=utf-8", true);
+        }
+        if ("/remote.css".equals(uri)) {
+            return asset("remote/remote.css", "text/css; charset=utf-8", false);
+        }
+        if ("/remote.js".equals(uri)) {
+            return asset("remote/remote.js", "application/javascript; charset=utf-8", false);
+        }
+        if ("/icon.png".equals(uri)) {
+            return asset("remote/icon.png", "image/png", false);
+        }
+
+        if (!"/api/state".equals(uri)
+            && !"/api/command".equals(uri)
+            && !"/preview.jpg".equals(uri)) {
+            return text(Response.Status.NOT_FOUND, "Not found");
+        }
+
+        if (manager.isLockedOut()) {
+            return text(Response.Status.TOO_MANY_REQUESTS, "PIN attempts locked");
+        }
+
+        String pin = session.getParms().get("pin");
+        if (pin == null) {
+            pin = session.getHeaders().get("x-remote-pin");
+        }
+        if (!manager.checkPin(pin)) {
+            if (manager.isLockedOut()) {
+                return text(Response.Status.TOO_MANY_REQUESTS, "PIN attempts locked");
+            }
+            return text(Response.Status.UNAUTHORIZED, "PIN required");
+        }
+
+        if ("/api/state".equals(uri)) {
+            if (session.getMethod() != Method.GET) {
+                return text(Response.Status.METHOD_NOT_ALLOWED, "GET only");
+            }
+            return json(manager.getStateJson());
+        }
+
+        if ("/api/command".equals(uri)) {
+            if (session.getMethod() != Method.POST) {
+                return text(Response.Status.METHOD_NOT_ALLOWED, "POST only");
+            }
+            String body = readBody(session);
+            if (body == null) {
+                return text(Response.Status.BAD_REQUEST, "Invalid body");
+            }
+            try {
+                JSONObject command = new JSONObject(body);
+                if (!manager.dispatchCommand(command)) {
+                    return text(Response.Status.CONFLICT, "Command rejected");
+                }
+                return json("{\"ok\":true}");
+            } catch (Exception e) {
+                return text(Response.Status.BAD_REQUEST, "Invalid JSON");
+            }
+        }
+
+        if ("/preview.jpg".equals(uri)) {
+            if (session.getMethod() != Method.GET) {
+                return text(Response.Status.METHOD_NOT_ALLOWED, "GET only");
+            }
+            if (!manager.isStageActive()) {
+                return text(Response.Status.NOT_FOUND, "Not in stage");
+            }
+            byte[] jpeg = manager.capturePreview();
+            if (jpeg == null || jpeg.length == 0) {
+                return text(Response.Status.SERVICE_UNAVAILABLE, "Preview unavailable");
+            }
+            Response response = newFixedLengthResponse(
+                Response.Status.OK, "image/jpeg",
+                new ByteArrayInputStream(jpeg), jpeg.length);
+            addSecurityHeaders(response, false);
+            response.addHeader("Cache-Control", "no-store");
+            return response;
+        }
+
+        return text(Response.Status.NOT_FOUND, "Not found");
+    }
+
+    private Response asset(String name, String mime, boolean html) {
+        try (InputStream in = assets.open("www/" + name)) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            byte[] bytes = out.toByteArray();
+            Response response = newFixedLengthResponse(
+                Response.Status.OK, mime, new ByteArrayInputStream(bytes), bytes.length);
+            addSecurityHeaders(response, html);
+            response.addHeader("Cache-Control", "no-cache");
+            return response;
+        } catch (IOException e) {
+            Log.w(TAG, "Asset missing: " + name);
+            return text(Response.Status.NOT_FOUND, "Not found");
+        }
+    }
+
+    private Response text(Response.Status status, String body) {
+        Response response = newFixedLengthResponse(status,
+            "text/plain; charset=utf-8", body);
+        addSecurityHeaders(response, false);
+        response.addHeader("Cache-Control", "no-store");
+        return response;
+    }
+
+    private Response json(String body) {
+        Response response = newFixedLengthResponse(Response.Status.OK,
+            "application/json; charset=utf-8", body);
+        addSecurityHeaders(response, false);
+        response.addHeader("Cache-Control", "no-store");
+        return response;
+    }
+
+    private void addSecurityHeaders(Response response, boolean html) {
+        response.addHeader("X-Content-Type-Options", "nosniff");
+        if (html) {
+            response.addHeader("Content-Security-Policy", CSP);
+        }
+    }
+
+    private String readBody(IHTTPSession session) {
+        int length = -1;
+        for (Map.Entry<String, String> entry : session.getHeaders().entrySet()) {
+            if (entry.getKey() != null && "content-length".equalsIgnoreCase(entry.getKey())) {
+                try {
+                    length = Integer.parseInt(entry.getValue());
+                } catch (NumberFormatException ignored) {}
+                break;
+            }
+        }
+        if (length < 0 || length > MAX_COMMAND_BYTES) return null;
+        if (length == 0) return "";
+
+        byte[] buffer = new byte[length];
+        int offset = 0;
+        try {
+            InputStream in = session.getInputStream();
+            while (offset < length) {
+                int read = in.read(buffer, offset, length - offset);
+                if (read < 0) break;
+                offset += read;
+            }
+        } catch (IOException e) {
+            return null;
+        }
+        if (offset != length) return null;
+        return new String(buffer, StandardCharsets.UTF_8);
+    }
+}

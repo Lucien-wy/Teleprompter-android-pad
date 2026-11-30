@@ -1,0 +1,23 @@
+package com.lucien.teleprompter;
+
+import android.webkit.JavascriptInterface;
+
+/** WebView 与原生遥控服务之间的桥。 */
+public class RemoteControlBridge {
+
+    private final RemoteControlManager manager;
+
+    public RemoteControlBridge(RemoteControlManager manager) {
+        this.manager = manager;
+    }
+
+    @JavascriptInterface
+    public void publishState(String json) {
+        manager.publishState(json);
+    }
+
+    @JavascriptInterface
+    public void showPanel() {
+        manager.showPanel();
+    }
+}

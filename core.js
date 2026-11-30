@@ -291,6 +291,65 @@
     return null;
   }
 
+  /**
+   * 手机遥控命令归一化。
+   * 只接受白名单动作，数值按既有 LIMITS 取整、钳制；非法命令返回 null。
+   */
+  function normalizeRemoteCommand(command) {
+    var src = command && typeof command === 'object' ? command : null;
+    if (!src) return null;
+
+    var action = src.action;
+    var value;
+
+    switch (action) {
+      case 'togglePlay':
+      case 'restart':
+        return { action: action };
+
+      case 'setCpm':
+        value = Number(src.value);
+        if (!isFinite(value)) return null;
+        return {
+          action: action,
+          value: clamp(Math.round(value / LIMITS.cpm.step) * LIMITS.cpm.step,
+            LIMITS.cpm.min, LIMITS.cpm.max)
+        };
+
+      case 'setFontSize':
+        value = Number(src.value);
+        if (!isFinite(value)) return null;
+        return {
+          action: action,
+          value: clamp(Math.round(value), LIMITS.fontSize.min, LIMITS.fontSize.max)
+        };
+
+      case 'setLineHeight':
+        value = Number(src.value);
+        if (!isFinite(value)) return null;
+        return {
+          action: action,
+          value: clamp(Math.round(value * 10) / 10,
+            LIMITS.lineHeight.min, LIMITS.lineHeight.max)
+        };
+
+      case 'setSideMargin':
+        value = Number(src.value);
+        if (!isFinite(value)) return null;
+        return {
+          action: action,
+          value: clamp(Math.round(value), LIMITS.sideMargin.min, LIMITS.sideMargin.max)
+        };
+
+      case 'setMirror':
+        if (typeof src.value !== 'boolean') return null;
+        return { action: action, value: src.value };
+
+      default:
+        return null;
+    }
+  }
+
   root.TeleprompterCore = {
     DEFAULTS: DEFAULTS,
     LIMITS: LIMITS,
@@ -308,6 +367,7 @@
     sanitizeHistory: sanitizeHistory,
     pushHistory: pushHistory,
     normalizeSpeech: normalizeSpeech,
-    alignSpeech: alignSpeech
+    alignSpeech: alignSpeech,
+    normalizeRemoteCommand: normalizeRemoteCommand
   };
 })(typeof window !== 'undefined' ? window : this);

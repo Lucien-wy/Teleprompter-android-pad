@@ -15,6 +15,7 @@ cp "$ROOT/voice.js" "$DEST/"
 cp "$ROOT/app.js" "$DEST/"
 cp "$ROOT/manifest.json" "$DEST/"
 cp -R "$ROOT/icons" "$DEST/icons"
+cp -R "$ROOT/remote" "$DEST/remote"
 
 # 打包进 APK 的页面资源不得依赖网络。
 if grep -R -n -E "https?://" "$DEST" --include="*.html" --include="*.css" --include="*.js" >/dev/null; then
@@ -23,7 +24,7 @@ if grep -R -n -E "https?://" "$DEST" --include="*.html" --include="*.css" --incl
   exit 1
 fi
 
-for required in index.html styles.css core.js voice.js app.js manifest.json icons/icon-192.png; do
+for required in index.html styles.css core.js voice.js app.js manifest.json icons/icon-192.png   remote/index.html remote/remote.css remote/remote.js remote/icon.png; do
   if [ ! -e "$DEST/$required" ]; then
     echo "错误：缺少 $required"
     exit 1

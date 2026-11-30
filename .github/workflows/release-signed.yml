@@ -8,9 +8,13 @@ on:
 permissions:
   contents: write
 
+env:
+  APP_VERSION: "1.1.0"
+  VERSION_NAME: "1.1.0"
+
 jobs:
   signed-release:
-    name: Build signed V1.0.0
+    name: Build signed release APK
     runs-on: ubuntu-latest
 
     steps:
@@ -106,12 +110,10 @@ jobs:
         run: bash scripts/sync-web-assets.sh
 
       - name: Compute version code
-        run: echo "VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+        run: echo "VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
         working-directory: android
-        env:
-          VERSION_NAME: "1.0.0"
         run: /tmp/gradle-8.11.1/bin/gradle --no-daemon assembleRelease
 
       - name: Verify signed APK
@@ -120,22 +122,27 @@ jobs:
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           AAPT="$SDK/build-tools/35.0.0/aapt"
           APKSIGNER="$SDK/build-tools/35.0.0/apksigner"
-          cp android/app/build/outputs/apk/release/app-release.apk teleprompter-v1.0.0-release.apk
-          "$AAPT" dump permissions teleprompter-v1.0.0-release.apk | tee permissions-release.txt
-          if grep -q "android.permission.INTERNET" permissions-release.txt; then
-            echo "错误：APK 声明了 INTERNET 权限，不符合完全离线要求"
+          APK="teleprompter-${APP_VERSION}-release.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          "$AAPT" dump permissions "$APK" | tee permissions-release.txt
+          if ! grep -q "android.permission.INTERNET" permissions-release.txt; then
+            echo "错误：局域网遥控需要 INTERNET 权限"
             exit 1
           fi
-          "$AAPT" dump badging teleprompter-v1.0.0-release.apk | tee badging-release.txt
-          "$APKSIGNER" verify --verbose --print-certs teleprompter-v1.0.0-release.apk | tee apksigner-release.txt
-          sha256sum teleprompter-v1.0.0-release.apk | tee SHA256SUMS-release.txt
+          if grep -q "android.permission.RECORD_AUDIO" permissions-release.txt; then
+            echo "错误：V1.1.0 不应声明 RECORD_AUDIO"
+            exit 1
+          fi
+          "$AAPT" dump badging "$APK" | tee badging-release.txt
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee apksigner-release.txt
+          sha256sum "$APK" | tee SHA256SUMS-release.txt
 
       - name: Upload signed APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: teleprompter-v1.0.0-release
+          name: teleprompter-${{ env.APP_VERSION }}-release
           path: |
-            teleprompter-v1.0.0-release.apk
+            teleprompter-${{ env.APP_VERSION }}-release.apk
             SHA256SUMS-release.txt
             permissions-release.txt
             badging-release.txt
@@ -149,30 +156,12 @@ jobs:
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             TAG="$GITHUB_REF_NAME"
           else
-            TAG="v1.0.0"
+            TAG="v${APP_VERSION}"
           fi
           if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
-              --title "V1.0.0" \
-              --notes "V1.0.0：完全离线的 Android 提词器，固定签名，无 INTERNET 权限。"
+              --title "V${APP_VERSION}" \
+              --notes "V${APP_VERSION}：支持手机局域网遥控的离线提词器；INTERNET 权限仅用于本地监听，不访问外网。"
           fi
-          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" > /tmp/release.json
-          python3 - <<'PY' > /tmp/delete-asset-ids.txt
-          import json
-          d = json.load(open('/tmp/release.json'))
-          old = {
-              'teleprompter-v1.0.0-debug.apk',
-              'SHA256SUMS.txt',
-              'permissions.txt',
-          }
-          for a in d.get('assets', []):
-              if a.get('name') in old:
-                  print(a.get('id'))
-          PY
-          while read -r id; do
-            if [ -n "$id" ]; then
-              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"
-            fi
-          done < /tmp/delete-asset-ids.txt
           gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
-            teleprompter-v1.0.0-release.apk SHA256SUMS-release.txt permissions-release.txt
+            "teleprompter-${APP_VERSION}-release.apk" SHA256SUMS-release.txt permissions-release.txt

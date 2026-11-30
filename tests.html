@@ -41,7 +41,7 @@
       report('core.js 加载成功', true);
       var required = ['clamp', 'isValidColor', 'countChars', 'formatDuration', 'pxPerSec',
         'remainingSeconds', 'estimateReadingSeconds', 'sanitizeSettings',
-        'sanitizeHistory', 'pushHistory', 'normalizeSpeech', 'alignSpeech'];
+        'sanitizeHistory', 'pushHistory', 'normalizeSpeech', 'alignSpeech', 'normalizeRemoteCommand'];
       required.forEach(function (key) {
         report('导出函数 ' + key, typeof C[key] === 'function');
       });
@@ -230,6 +230,23 @@
       eq('alignSpeech 无匹配', C.alignSpeech('各位好欢迎使用提词器', '无关内容', 5), null);
       eq('alignSpeech 空 transcript', C.alignSpeech('各位好', '', 0), null);
       eq('alignSpeech 空文稿', C.alignSpeech('', '你好', 0), null);
+
+      /* ---- 手机遥控命令 ---- */
+      eq('remote 拒绝 null', C.normalizeRemoteCommand(null), null);
+      eq('remote 拒绝未知动作', C.normalizeRemoteCommand({ action: 'dropTable' }), null);
+      eq('remote togglePlay', JSON.stringify(C.normalizeRemoteCommand({ action: 'togglePlay' })), '{"action":"togglePlay"}');
+      eq('remote restart', JSON.stringify(C.normalizeRemoteCommand({ action: 'restart' })), '{"action":"restart"}');
+      eq('remote 速度上限', C.normalizeRemoteCommand({ action: 'setCpm', value: 9999 }).value, 600);
+      eq('remote 速度下限', C.normalizeRemoteCommand({ action: 'setCpm', value: -1 }).value, 80);
+      eq('remote 速度步进取整', C.normalizeRemoteCommand({ action: 'setCpm', value: 285 }).value, 290);
+      eq('remote 速度非数字', C.normalizeRemoteCommand({ action: 'setCpm', value: 'abc' }), null);
+      eq('remote 字号上限', C.normalizeRemoteCommand({ action: 'setFontSize', value: 999 }).value, 300);
+      eq('remote 字号下限', C.normalizeRemoteCommand({ action: 'setFontSize', value: 10 }).value, 100);
+      eq('remote 行距保留一位', C.normalizeRemoteCommand({ action: 'setLineHeight', value: 1.64 }).value, 1.6);
+      eq('remote 边距取整', C.normalizeRemoteCommand({ action: 'setSideMargin', value: 8.6 }).value, 9);
+      eq('remote 边距上限', C.normalizeRemoteCommand({ action: 'setSideMargin', value: 99 }).value, 20);
+      eq('remote 镜像布尔', C.normalizeRemoteCommand({ action: 'setMirror', value: true }).value, true);
+      eq('remote 镜像拒绝字符串', C.normalizeRemoteCommand({ action: 'setMirror', value: 'true' }), null);
 
       /* ---- 常量 ---- */
       eq('LIMITS 字号范围', C.LIMITS.fontSize.min + '-' + C.LIMITS.fontSize.max, '100-300');

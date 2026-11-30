@@ -76,6 +76,8 @@
     hideControlsBtn: byId('hideControlsBtn'),
     backBtn: byId('backBtn'),
     showControlsBtn: byId('showControlsBtn'),
+    remoteBtn: byId('remoteBtn'),
+    remoteStageBtn: byId('remoteStageBtn'),
 
     quickControls: byId('quickControls'),
     quickSpeedValue: byId('quickSpeedValue'),
@@ -1047,6 +1049,94 @@
     showToast(state.settings.mirror ? '镜像已开启（左右翻转）' : '镜像已关闭', 1600);
   }
 
+  /* ==================== 手机遥控 ==================== */
+
+  function showRemotePanel() {
+    var bridge = window.TeleprompterRemoteNative;
+    if (!bridge || typeof bridge.showPanel !== 'function') {
+      showToast('手机遥控仅在 Android APK 中可用');
+      return;
+    }
+    try {
+      bridge.showPanel();
+    } catch (e) {
+      showToast('无法打开手机遥控');
+    }
+  }
+
+  function remoteSnapshot() {
+    var T = state.metrics.textHeight;
+    var progress = T > 0 ? clamp(state.offset / T, 0, 1) : 0;
+    var remaining = C.remainingSeconds(T, state.offset, state.metrics.pxPerSec);
+    if (!isFinite(remaining)) remaining = 0;
+    return {
+      v: 1,
+      view: state.view,
+      playing: !!state.playing,
+      completed: !!state.completed,
+      cpm: state.settings.cpm,
+      fontSize: state.settings.fontSize,
+      lineHeight: state.settings.lineHeight,
+      sideMargin: state.settings.sideMargin,
+      mirror: !!state.settings.mirror,
+      bg: state.settings.bg,
+      fg: state.settings.fg,
+      progress: progress,
+      remainingSeconds: remaining,
+      remainingText: C.formatDuration(remaining),
+      charCount: state.metrics.charCount,
+      controlsHidden: !!state.controlsHidden,
+      ts: Date.now()
+    };
+  }
+
+  function publishRemoteState() {
+    var bridge = window.TeleprompterRemoteNative;
+    if (!bridge || typeof bridge.publishState !== 'function') return;
+    try {
+      bridge.publishState(JSON.stringify(remoteSnapshot()));
+    } catch (e) {}
+  }
+
+  function applyRemoteCommand(raw) {
+    if (state.view !== 'stage') return false;
+    var cmd = raw;
+    if (typeof raw === 'string') {
+      try { cmd = JSON.parse(raw); } catch (e) { return false; }
+    }
+    var normalized = C.normalizeRemoteCommand(cmd);
+    if (!normalized) return false;
+
+    switch (normalized.action) {
+      case 'togglePlay':
+        togglePlayFromButton();
+        break;
+      case 'restart':
+        restart();
+        break;
+      case 'setCpm':
+        setCpm(normalized.value);
+        break;
+      case 'setFontSize':
+        setFontSize(normalized.value);
+        break;
+      case 'setLineHeight':
+        setLineHeight(normalized.value);
+        break;
+      case 'setSideMargin':
+        setSideMargin(normalized.value);
+        break;
+      case 'setMirror':
+        if (state.settings.mirror !== normalized.value) toggleMirror();
+        break;
+      default:
+        return false;
+    }
+
+    publishRemoteState();
+    return true;
+  }
+
   function applyTheme(bg, fg) {
     var nextBg = C.isValidColor(bg) ? bg.toLowerCase() : state.settings.bg;
     var nextFg = C.isValidColor(fg) ? fg.toLowerCase() : state.settings.fg;
@@ -1310,6 +1400,16 @@
       exitStage();
     });
 
+    if (els.remoteBtn) {
+      els.remoteBtn.addEventListener('click', showRemotePanel);
+    }
+    if (els.remoteStageBtn) {
+      els.remoteStageBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        showRemotePanel();
+      });
+    }
+
     els.hideControlsBtn.addEventListener('click', function (e) {
       e.stopPropagation();
       hideControls();
@@ -1495,6 +1595,11 @@
     renderHistory();
     bindEvents();
 
+    if (!window.TeleprompterRemoteNative) {
+      if (els.remoteBtn) els.remoteBtn.hidden = true;
+      if (els.remoteStageBtn) els.remoteStageBtn.hidden = true;
+    }
+
     if (window.TeleprompterVoice) {
       window.TeleprompterVoice.onAnchor(function (payload) {
         if (payload && state.view === 'stage') {
@@ -1502,6 +1607,13 @@
         }
       });
     }
+
+    window.TeleprompterRemote = {
+      applyCommand: applyRemoteCommand,
+      getSnapshot: remoteSnapshot
+    };
+    publishRemoteState();
+    setInterval(publishRemoteState, 250);
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () {

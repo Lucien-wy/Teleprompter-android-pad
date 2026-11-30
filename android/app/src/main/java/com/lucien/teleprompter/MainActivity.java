@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
     private static final String START_URL = "file:///android_asset/www/index.html";
 
     private WebView webView;
+    private RemoteControlManager remoteControlManager;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -141,11 +142,15 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new ClipboardBridge(this), "TeleprompterAndroid");
         webView.addJavascriptInterface(new StorageBridge(this), "TeleprompterStorage");
 
+        remoteControlManager = new RemoteControlManager(this, webView);
+        webView.addJavascriptInterface(
+            new RemoteControlBridge(remoteControlManager), "TeleprompterRemoteNative");
+
         setContentView(webView);
         webView.loadUrl(START_URL);
     }
 
-    private void requestFullscreen() {
+    void requestFullscreen() {
         getWindow().setFlags(
             WindowManager.LayoutParams.FLAG_FULLSCREEN,
             WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -188,6 +193,22 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        if (remoteControlManager != null) {
+            remoteControlManager.onStart();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        if (remoteControlManager != null) {
+            remoteControlManager.onStop();
+        }
+        super.onStop();
+    }
+
+    @Override
     protected void onPause() {
         if (webView != null) {
             webView.onPause();
@@ -206,9 +227,14 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (remoteControlManager != null) {
+            remoteControlManager.destroy();
+            remoteControlManager = null;
+        }
         if (webView != null) {
             webView.removeJavascriptInterface("TeleprompterAndroid");
             webView.removeJavascriptInterface("TeleprompterStorage");
+            webView.removeJavascriptInterface("TeleprompterRemoteNative");
             webView.destroy();
             webView = null;
         }

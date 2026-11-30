@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- 完全离线：不授予 INTERNET；若依赖库意外引入，也在此强制移除 -->
-    <uses-permission
-        android:name="android.permission.INTERNET"
-        tools:node="remove" />
+    <!-- 局域网手机遥控需要监听本地端口，因此声明 INTERNET。
+         应用不会主动访问互联网；服务只在前台、带 PIN 开启。 -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- V1.0.0 不声明 RECORD_AUDIO / 存储等权限 -->
+    <!-- 不声明 RECORD_AUDIO / 定位 / 存储等权限 -->
 
     <application
         android:allowBackup="false"

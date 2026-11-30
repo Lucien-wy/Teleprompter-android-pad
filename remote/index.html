@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0b0b0d">
+  <meta name="format-detection" content="telephone=no">
+  <title>提词器 · 手机遥控</title>
+  <link rel="icon" href="icon.png" type="image/png">
+  <link rel="stylesheet" href="remote.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span id="connDot" class="conn-dot" aria-hidden="true"></span>
+        <span>提词器遥控</span>
+      </div>
+      <div id="connText" class="conn-text">连接中…</div>
+    </header>
+
+    <main class="content">
+      <section class="preview-card">
+        <div class="preview-wrap">
+          <img id="previewImg" alt="平板提词画面预览" hidden>
+          <div id="previewEmpty" class="preview-empty">
+            <strong>预览等待中</strong>
+            <span>平板开始提词后显示画面</span>
+          </div>
+          <span id="previewBadge" class="preview-badge">约 4 fps</span>
+        </div>
+        <div class="status-row">
+          <div class="status-main">
+            <span id="stateLabel">等待连接</span>
+            <span class="sep">·</span>
+            <span id="progressText">0%</span>
+          </div>
+          <div class="remaining">
+            <span>剩余</span>
+            <strong id="remainingTime">--:--</strong>
+          </div>
+        </div>
+        <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+      </section>
+
+      <section id="stageGate" class="stage-gate" hidden>
+        <strong>平板还未开始提词</strong>
+        <span>请在平板上点「开始提词」，这里会自动切换为控制状态。</span>
+      </section>
+
+      <section id="controls" class="control-grid" aria-disabled="true">
+        <button id="playBtn" class="btn btn-play" type="button">▶ 开始</button>
+        <button id="restartBtn" class="btn btn-ghost" type="button">↺ 重来</button>
+        <button id="mirrorBtn" class="btn btn-ghost" type="button" aria-pressed="false">镜像</button>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>速度</h2>
+          <output id="cpmValue" class="value">280 字/分</output>
+        </div>
+        <div class="stepper">
+          <button id="cpmDown" class="btn btn-step" type="button" aria-label="减慢速度">−</button>
+          <input id="cpmRange" class="range" type="range" min="80" max="600" step="10" value="280" aria-label="滚动速度">
+          <button id="cpmUp" class="btn btn-step" type="button" aria-label="加快速度">＋</button>
+        </div>
+        <p class="hint">调整后，平板剩余时间会同步更新。</p>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>字号</h2>
+          <output id="fontValue" class="value">100 px</output>
+        </div>
+        <div class="stepper">
+          <button id="fontDown" class="btn btn-step" type="button" aria-label="减小字号">A−</button>
+          <input id="fontRange" class="range" type="range" min="100" max="300" step="1" value="100" aria-label="字号">
+          <button id="fontUp" class="btn btn-step" type="button" aria-label="增大字号">A＋</button>
+        </div>
+      </section>
+
+      <details class="card advanced">
+        <summary>更多排版</summary>
+        <div class="adv-row">
+          <label for="lineHeightRange">行距</label>
+          <input id="lineHeightRange" class="range" type="range" min="1" max="2" step="0.1" value="1.6" aria-label="行距">
+          <output id="lineHeightValue" class="value">1.6</output>
+        </div>
+        <div class="adv-row">
+          <label for="marginRange">边距</label>
+          <input id="marginRange" class="range" type="range" min="0" max="20" step="1" value="5" aria-label="两侧边距">
+          <output id="marginValue" class="value">5%</output>
+        </div>
+      </details>
+
+      <p class="footnote">手机与平板需在同一 Wi-Fi / 热点；控制数据只在局域网内传输，不经过互联网。</p>
+    </main>
+  </div>
+
+  <div id="pinOverlay" class="pin-overlay" hidden>
+    <form id="pinForm" class="pin-box">
+      <h2>输入平板上的 6 位 PIN</h2>
+      <p>在平板「手机遥控」面板中查看 PIN。</p>
+      <input id="pinInput" class="pin-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="000000" aria-label="6 位连接 PIN">
+      <div id="pinError" class="error" role="alert"></div>
+      <button class="btn btn-primary" type="submit">连接</button>
+    </form>
+  </div>
+
+  <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
+
+  <script src="remote.js"></script>
+</body>
+</html>
