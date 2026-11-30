@@ -11,9 +11,7 @@
     previewWrap: document.getElementById('previewWrap'),
     previewStage: document.getElementById('previewStage'),
     previewText: document.getElementById('previewText'),
-    previewRemaining: document.getElementById('previewRemaining'),
     previewEmpty: document.getElementById('previewEmpty'),
-    previewHint: document.getElementById('previewHint'),
     stateLabel: document.getElementById('stateLabel'),
     progressText: document.getElementById('progressText'),
     progressFill: document.getElementById('progressFill'),
@@ -63,7 +61,6 @@
     scriptLoading: false,
     scriptRendered: false,
     stagePrev: false,
-    lastFrameTs: 0,
     remainingText: '--:--',
     lastStateAt: 0,
     failures: 0,
@@ -274,7 +271,8 @@
       if (state.failures === 1) showToast('连接中断，正在重连…');
     }).finally(function () {
       if (timer) clearTimeout(timer);
-      scheduleState(state.connected ? POLL_MS : 1000);
+      var delay = state.connected ? (state.playing ? 33 : POLL_MS) : 1000;
+      scheduleState(delay);
     });
   }
 
@@ -291,7 +289,14 @@
 
   function applyState(data) {
     if (!data || data.v !== 1) return;
+    var wasStage = state.stagePrev;
     state.stage = data.view === 'stage';
+    state.stagePrev = state.stage;
+    if (state.stage && !wasStage) {
+      state.script = '';
+      state.scriptLoaded = false;
+      state.scriptRendered = false;
+    }
     state.playing = !!data.playing;
     state.completed = !!data.completed;
     state.cpm = clamp(Number(data.cpm) || 280, 80, 600);
@@ -309,9 +314,8 @@
       state.progress = clamp(Number(data.progress) || 0, 0, 1);
       var offset = Number(data.offset);
       state.offset = isFinite(offset) ? offset : state.progress * state.textHeight;
-      if (!state.playing || Math.abs(state.renderOffset - state.offset) > 40) {
-        state.renderOffset = state.offset;
-      }
+      // 只用平板发来的真实 offset，不做本地速度预测，避免预览跑到平板前面。
+      state.renderOffset = state.offset;
       state.remainingText = data.remainingText || '--:--';
     }
     render();
@@ -326,7 +330,6 @@
 
   function render() {
     els.stageGate.hidden = state.stage;
-    els.previewHint.hidden = !state.stage;
     renderProgress();
 
     var label;
@@ -441,12 +444,13 @@
 
     var scale = previewScale();
     if (!(scale > 0)) return;
+    var rect = els.previewWrap.getBoundingClientRect();
     els.previewText.style.fontSize = (state.fontSize * scale) + 'px';
     els.previewText.style.lineHeight = String(state.lineHeight);
     els.previewText.style.left = state.sideMargin + '%';
     els.previewText.style.right = state.sideMargin + '%';
-    els.previewRemaining.textContent = '剩余 ' + state.remainingText;
-    els.previewRemaining.style.color = state.fg;
+    // 平板顶部留白是 max(84px + safe-area, 16% 高)，按预览比例换算。
+    els.previewText.style.top = Math.max(84 * scale, rect.height * 0.16) + 'px';
     renderPreviewOffset();
   }
 
@@ -455,22 +459,6 @@
     if (!(scale > 0)) return;
     els.previewText.style.transform =
       'translate3d(0,' + (-state.renderOffset * scale) + 'px,0)';
-  }
-
-  function animatePreview(ts) {
-    var dt = state.lastFrameTs ? Math.min(50, ts - state.lastFrameTs) : 0;
-    state.lastFrameTs = ts;
-    if (state.stage && state.scriptLoaded && state.playing && !state.seeking) {
-      var speed = state.charCount > 0
-        ? (state.textHeight / state.charCount) * (state.cpm / 60)
-        : 0;
-      if (speed > 0) {
-        state.renderOffset = clamp(state.renderOffset + speed * (dt / 1000),
-          0, state.textHeight);
-        renderPreviewOffset();
-      }
-    }
-    requestAnimationFrame(animatePreview);
   }
 
   /* ==================== 命令 ==================== */
@@ -732,7 +720,6 @@
     } else {
       requirePin('');
     }
-    requestAnimationFrame(animatePreview);
   }
 
   init();

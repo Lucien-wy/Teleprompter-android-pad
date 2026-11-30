@@ -1680,10 +1680,19 @@
       getSnapshot: remoteSnapshot
     };
     publishRemoteState();
+    var remoteTick = 0;
     setInterval(function () {
-      publishRemoteState();
-      syncRemoteControls();
-    }, 250);
+      remoteTick += 1;
+      var active = false;
+      var bridge = window.TeleprompterRemoteNative;
+      if (bridge && typeof bridge.isClientActive === 'function') {
+        try { active = !!bridge.isClientActive(); } catch (e) {}
+      }
+      // 有遥控客户端时 30Hz 发布真实 offset；没有客户端时退回 4Hz。
+      var fast = active && state.view === 'stage' && state.playing;
+      if (fast || remoteTick % 8 === 0) publishRemoteState();
+    }, 33);
+    setInterval(syncRemoteControls, 250);
 
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () {

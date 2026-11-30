@@ -62,30 +62,14 @@ button { touch-action: manipulation; }
 }
 .preview-text {
   position: absolute; top: 16%; left: 0; right: 0;
-  white-space: pre-wrap; word-break: break-word; text-align: center;
-  font-weight: 700; transform: translate3d(0, 0, 0);
-  will-change: transform; pointer-events: none;
-}
-.preview-remaining {
-  position: absolute; right: 12px; bottom: 10px;
-  padding: 4px 9px; border-radius: 999px;
-  background: rgba(0, 0, 0, 0.58); color: #f5f5f7;
-  font-size: 12px; font-variant-numeric: tabular-nums; pointer-events: none;
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+  text-align: center; font-weight: 500; letter-spacing: 0.01em;
+  transform: translate3d(0, 0, 0); will-change: transform; pointer-events: none;
 }
 .preview-wrap.is-seeking { cursor: grabbing; }
-.preview-hint {
-  position: absolute; left: 50%; top: 10px; transform: translateX(-50%);
-  padding: 4px 9px; border-radius: 999px; background: rgba(0,0,0,.5);
-  color: #d4d4d8; font-size: 11px; pointer-events: none; white-space: nowrap;
-}
-.preview-wrap.is-seeking .preview-hint { opacity: .55; }
 .preview-empty { color: var(--muted); text-align: center; display: grid; gap: 5px; padding: 20px; font-size: 14px; }
 .preview-empty strong { color: var(--text); font-size: 16px; }
 .preview-empty span { font-size: 12.5px; }
-.preview-badge {
-  position: absolute; right: 10px; bottom: 10px; padding: 3px 8px; border-radius: 999px;
-  background: rgba(0,0,0,.58); color: #d4d4d8; font-size: 11px; letter-spacing: .3px;
-}
 .status-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 8px; }
 .status-main { color: var(--muted); font-size: 13px; display: flex; gap: 7px; align-items: center; }
 .sep { opacity: .5; }

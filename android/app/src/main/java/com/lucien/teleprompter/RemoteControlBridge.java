@@ -22,12 +22,13 @@ public class RemoteControlBridge {
     }
 
     @JavascriptInterface
+    public boolean isClientActive() {
+        return manager.isClientActive();
+    }
+
+    @JavascriptInterface
     public void showPanel() {
         manager.showPanel();
     }
 
-    @JavascriptInterface
-    public boolean isClientActive() {
-        return manager.isClientActive();
-    }
 }
