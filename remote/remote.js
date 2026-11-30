@@ -3,6 +3,7 @@
 
   var POLL_MS = 250;
   var PIN_KEY = 'tp.remote.pin';
+  var PREVIEW_BUFFER_MS = 90;
 
   var els = {
     app: document.querySelector('.app'),
@@ -50,6 +51,7 @@
     progress: 0,
     offset: 0,
     renderOffset: 0,
+    previewSamples: [],
     textHeight: 0,
     viewportWidth: 0,
     viewportHeight: 0,
@@ -296,6 +298,7 @@
       state.script = '';
       state.scriptLoaded = false;
       state.scriptRendered = false;
+      state.previewSamples = [];
     }
     state.playing = !!data.playing;
     state.completed = !!data.completed;
@@ -314,8 +317,14 @@
       state.progress = clamp(Number(data.progress) || 0, 0, 1);
       var offset = Number(data.offset);
       state.offset = isFinite(offset) ? offset : state.progress * state.textHeight;
-      // 只用平板发来的真实 offset，不做本地速度预测，避免预览跑到平板前面。
-      state.renderOffset = state.offset;
+      if (state.playing) {
+        state.previewSamples.push({ t: performance.now(), offset: state.offset });
+        if (state.previewSamples.length > 40) state.previewSamples.shift();
+        if (state.previewSamples.length === 1) state.renderOffset = state.offset;
+      } else {
+        state.previewSamples = [];
+        state.renderOffset = state.offset;
+      }
       state.remainingText = data.remainingText || '--:--';
     }
     render();
@@ -461,6 +470,27 @@
       'translate3d(0,' + (-state.renderOffset * scale) + 'px,0)';
   }
 
+  function animatePreview() {
+    if (state.stage && state.scriptLoaded && state.playing &&
+        !state.seeking && state.previewSamples.length > 0) {
+      var target = performance.now() - PREVIEW_BUFFER_MS;
+      while (state.previewSamples.length > 2 &&
+             state.previewSamples[1].t <= target) {
+        state.previewSamples.shift();
+      }
+      var a = state.previewSamples[0];
+      var b = state.previewSamples.length > 1 ? state.previewSamples[1] : null;
+      var offset = a.offset;
+      if (b && b.t > a.t && target > a.t) {
+        var f = clamp((target - a.t) / (b.t - a.t), 0, 1);
+        offset = a.offset + (b.offset - a.offset) * f;
+      }
+      state.renderOffset = clamp(offset, 0, state.textHeight);
+      renderPreviewOffset();
+    }
+    requestAnimationFrame(animatePreview);
+  }
+
   /* ==================== 命令 ==================== */
 
   function sendCommand(action, value) {
@@ -552,6 +582,7 @@
     if (!state.stage || !state.connected || !state.pin) return;
     if (state.seeking) return;
     state.seeking = true;
+    state.previewSamples = [];
     state.seekPointer = event.pointerId;
     state.seekStartY = event.clientY;
     state.seekStartProgress = state.progress;
@@ -720,6 +751,7 @@
     } else {
       requirePin('');
     }
+    requestAnimationFrame(animatePreview);
   }
 
   init();
