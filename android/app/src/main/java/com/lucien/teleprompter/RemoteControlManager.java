@@ -59,6 +59,7 @@ public class RemoteControlManager {
     private volatile long lastClientSeen;
     private volatile long lastCommandAt;
     private volatile String script = "";
+    private volatile long generation;
 
     public RemoteControlManager(Activity activity, WebView webView) {
         this.activity = activity;
@@ -96,12 +97,14 @@ public class RemoteControlManager {
             pin = String.format(Locale.US, "%06d", random.nextInt(1_000_000));
         }
 
+        long nextGeneration = ++generation;
         int base = (port >= MIN_PORT && port <= MAX_PORT) ? port : MIN_PORT;
         int span = MAX_PORT - MIN_PORT + 1;
         for (int i = 0; i < span; i++) {
             int candidate = MIN_PORT + ((base - MIN_PORT + i) % span);
             try {
-                RemoteControlServer next = new RemoteControlServer(activity, this, candidate);
+                RemoteControlServer next = new RemoteControlServer(
+                    activity, this, candidate, nextGeneration);
                 next.start(4000, false);
                 server = next;
                 port = candidate;
@@ -118,6 +121,7 @@ public class RemoteControlManager {
     }
 
     public synchronized void disable() {
+        generation++;
         if (server != null) {
             try {
                 server.stop();
@@ -174,8 +178,13 @@ public class RemoteControlManager {
     }
 
     /** 手机端是否在最近几秒内成功请求过状态/预览。 */
-    public void touchClient() {
+    public synchronized void touchClient(long generationAtCall) {
+        if (generationAtCall != generation || !enabled || server == null) return;
         lastClientSeen = System.currentTimeMillis();
+    }
+
+    public synchronized boolean isCurrentGeneration(long generationAtCall) {
+        return generationAtCall == generation;
     }
 
     public synchronized boolean isClientActive() {

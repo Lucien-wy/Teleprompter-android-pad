@@ -32,15 +32,21 @@ public class RemoteControlServer extends NanoHTTPD {
 
     private final AssetManager assets;
     private final RemoteControlManager manager;
+    private final long generation;
 
-    public RemoteControlServer(Activity activity, RemoteControlManager manager, int port) {
+    public RemoteControlServer(Activity activity, RemoteControlManager manager, int port,
+                               long generation) {
         super(port);
         this.assets = activity.getAssets();
         this.manager = manager;
+        this.generation = generation;
     }
 
     @Override
     public Response serve(IHTTPSession session) {
+        if (!manager.isCurrentGeneration(generation)) {
+            return text(Response.Status.GONE, "Remote session ended");
+        }
         String uri = session.getUri();
 
         // 静态遥控页不要求 PIN，页面内的 API 才校验。
@@ -239,7 +245,7 @@ public class RemoteControlServer extends NanoHTTPD {
                         }
                         continue;
                     }
-                    manager.touchClient();
+                    manager.touchClient(generation);
                     String json = manager.getStateJson();
                     if (json == null || json.isEmpty()) {
                         nextAt = System.currentTimeMillis() + 20;

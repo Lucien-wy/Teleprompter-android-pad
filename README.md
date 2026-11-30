@@ -1,8 +1,8 @@
-# 提词器 · PAD 提词工具 V1.2.8
+# 提词器 · PAD 提词工具 V1.2.9
 
 为平板（iPad / Android 平板）设计的轻量提词器：纯静态网页，也可打包成无需互联网的 Android APK；V1.1.0 起支持手机局域网遥控。编辑页上方是约五分之二屏高的输入框，下方直接列出最近 10 条历史文稿，滑动即可选择；一键进入沉浸式提词界面，可调字号、行距、两侧页边距、滚动速度、背景/文字颜色，文字默认居中对齐，支持左右镜像，实时显示按当前速度计算的剩余时间。
 
-V1.2.8 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），新增**手机局域网遥控**：手机连接同一 Wi-Fi/热点后，可在浏览器里查看与平板同比例的实时文本预览，并远程调整字号、速度、行距、边距、镜像与播放状态。语音识别接口仍为预留，未申请麦克风权限。
+V1.2.9 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），新增**手机局域网遥控**：手机连接同一 Wi-Fi/热点后，可在浏览器里查看与平板同比例的实时文本预览，并远程调整字号、速度、行距、边距、镜像与播放状态。语音识别接口仍为预留，未申请麦克风权限。
 
 ![提词舞台预览](preview/stage.png)
 
@@ -80,7 +80,7 @@ Android 平板使用 Chrome 打开同一地址，通过菜单「添加到主屏�
 10c. 优先使用 Wake Lock 保持屏幕常亮；HTTP 非安全上下文下不播放隐藏视频，避免 Android 全屏视频控件，失败时提示关闭手机自动锁屏。全屏时顶栏自动预留状态栏安全区。
 11. 遥控页所有滑杆都必须按住圆点拖动，点击滑轨不会跳值，避免误触。
 12. 遥控页在横屏手机、另一块 Pad 或 PC 上自动切换为左侧预览、右侧控制的双栏布局。
-12a. 已配对后再次点平板「手机遥控」，仍会打开面板并显示已连接状态，可点「停止遥控」真正断开；等待配对时手机连上仍会自动关闭二维码并提示。
+12a. 已配对后再次点平板「手机遥控」，仍会打开面板并显示已连接状态，可点「停止遥控」真正断开；停止后旧连接不会再把新面板误判为已连接，重新打开会生成新的二维码/PIN。等待配对时手机连上仍会自动关闭二维码并提示。
 13. 预览窗口按平板 viewport 比例渲染，不再出现上下黑边或正方形变形；PC 内容宽度扩大到 1800px，小屏不裁切。
 14. 二维码弹窗检测到遥控端已连接后自动关闭，并在底部提示「遥控端已连接」。
 15. 手机预览按「文稿 + 字号 + 行距 + 边距 + 精确 offset」在本地渲染；字体、字重、字距、顶部留白与平板一致。播放时在真实 offset 样本间插值到 60fps，缓冲约 90ms，预览不会超前也不会累计漂移。预览窗上的拖动提示、实时预览角标和重复剩余时间已移除。
@@ -96,17 +96,17 @@ Android 平板使用 Chrome 打开同一地址，通过菜单「添加到主屏�
 - 平板与手机必须在同一子网；手机使用移动数据时，局域网地址仍可访问。
 - 预览只同步文稿、排版和滚动位置，不采集摄像头画面，也不录音；数据只在局域网内传输。
 
-## Android APK（V1.2.8）
+## Android APK（V1.2.9）
 
-V1.2.8 提供固定签名的 release APK，签名密钥只保存在本机 `.signing/`，已加入 `.gitignore`，不会提交到公开仓库。
+V1.2.9 提供固定签名的 release APK，签名密钥只保存在本机 `.signing/`，已加入 `.gitignore`，不会提交到公开仓库。
 
 - 仓库：<https://github.com/Lucien-wy/Teleprompter-android-pad>
-- **本地 APK**：[dist/teleprompter-v1.2.8-release.apk](dist/teleprompter-v1.2.8-release.apk)
+- **本地 APK**：[dist/teleprompter-v1.2.9-release.apk](dist/teleprompter-v1.2.9-release.apk)
 - 本地 APK SHA-256：`04425087e6dbce39c816c8a45415136f71e67846dad14bc6db24dc7530a21684`
 - 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
-- 包名/版本：`com.lucien.teleprompter` / 本地 versionCode 116 / versionName 1.2.8
+- 包名/版本：`com.lucien.teleprompter` / 本地 versionCode 117 / versionName 1.2.9
 - 权限：`android.permission.INTERNET`（仅本地监听）；无 `RECORD_AUDIO`、定位、存储权限
-- GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.2.8>（签名工作流运行后创建/更新）
+- GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.2.9>（签名工作流运行后创建/更新）
 
 ### 安装与升级
 
@@ -120,7 +120,7 @@ V1.2.8 提供固定签名的 release APK，签名密钥只保存在本机 `.sign
 - 密码：`.signing/keystore.properties`。**务必把整个 `.signing/` 目录备份到安全位置；丢失后无法再覆盖升级。**
 - GitHub Actions 使用 encrypted secrets；当前仓库使用单个 `TELEPROMPT` secret，内容为 `.signing/github-secrets.txt` 整份文件；工作流会自动解析。
 - 也支持拆成四个独立 secret：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
-- 运行 **Android Build & Release** 工作流（手动 `workflow_dispatch` 或 push tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1049+，高于已安装的 1048。
+- 运行 **Android Build & Release** 工作流（手动 `workflow_dispatch` 或 push tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1051+，高于已安装的 1050。
 - 只有一个工作流文件 `android.yml`：main push 只跑 debug 测试包；tag 或手动 dispatch 才跑签名 release。tag push 不会再额外重复跑一遍 debug。
 - CI 会检查 APK 存在 `INTERNET`、没有 `RECORD_AUDIO`，并用 `apksigner` 校验签名。
 
@@ -246,7 +246,7 @@ ASR 引擎（Android SpeechRecognizer / 本地模型）
 - **iPad Safari 不支持页面级全屏 API**：进入提词页会铺满当前视口并隐藏页面内容，但 Safari 地址栏仍在。推荐「添加到主屏幕」启动；需要绝对沉浸时配合「引导式访问」。
 - **局域网 `http://` 不是安全上下文**：`navigator.clipboard.readText()` 与 Wake Lock（屏幕常亮）通常不可用。此时「粘贴」会提示长按编辑区粘贴；遥控页不再用隐藏视频兜底（会触发 Android 全屏视频控件），屏幕常亮只依赖 Wake Lock；HTTP 下通常不可用，会提示关闭手机自动锁屏。最可靠仍是系统设置或引导式访问。若将页面部署到 HTTPS，Wake Lock 会自动启用。
 - **Web 版**未注册 Service Worker，因此需要本地/局域网服务器保持运行；**Android APK 无需互联网**，提词和局域网遥控都不依赖外部服务器。
-- **Android V1.2.8** 使用固定 release 签名；从旧 debug 包迁移需卸载一次，之后同签名版本可直接覆盖。APK 声明 `INTERNET`，只用于局域网监听。
+- **Android V1.2.9** 使用固定 release 签名；从旧 debug 包迁移需卸载一次，之后同签名版本可直接覆盖。APK 声明 `INTERNET`，只用于局域网监听。
 - **语音识别仍未启用**：没有语音 UI、没有 `RECORD_AUDIO` 权限；仅预留 `TeleprompterVoice` 接口与对齐函数。
 - 镜像为**左右水平翻转**（文字与底部剩余时间同步翻转，用于提词器分光镜/反射玻璃），不包含上下翻转。
 - 历史记录最多保留 10 条；不提供多稿件库、分类管理与云同步。
