@@ -53,6 +53,9 @@
     sideMargin: 5,
     mirror: false,
     progress: 0,
+    textHeight: 0,
+    viewportWidth: 0,
+    viewportHeight: 0,
     remainingText: '--:--',
     lastStateAt: 0,
     failures: 0,
@@ -169,6 +172,9 @@
     state.lineHeight = clamp(Number(data.lineHeight) || 1.6, 1, 2);
     state.sideMargin = clamp(Number(data.sideMargin) || 0, 0, 20);
     state.mirror = !!data.mirror;
+    state.textHeight = Number(data.textHeight) || 0;
+    state.viewportWidth = Number(data.viewportWidth) || 0;
+    state.viewportHeight = Number(data.viewportHeight) || 0;
     if (!state.seeking) {
       state.progress = clamp(Number(data.progress) || 0, 0, 1);
       state.remainingText = data.remainingText || '--:--';
@@ -431,9 +437,29 @@
   /* ==================== 进度拖动 ==================== */
 
   function seekRatioFromPointer(clientY) {
+    var dy = clientY - state.seekStartY;
+    var img = els.previewImg;
+    var nw = img.naturalWidth;
+    var nh = img.naturalHeight;
+    var cw = img.clientWidth;
+    var ch = img.clientHeight;
+
+    // 手机预览只是平板画面的一张小图：把手指 CSS 像素换算成平板像素，
+    // 再除以整篇文字高度，才能和 Pad 上直接拖动 1:1 跟手。
+    if (nw > 0 && nh > 0 && cw > 0 && ch > 0
+        && state.textHeight > 0 && state.viewportWidth > 0) {
+      var scale = Math.min(cw / nw, ch / nh);
+      var displayedWidth = nw * scale;
+      if (displayedWidth > 0) {
+        var tabletPxPerCss = state.viewportWidth / displayedWidth;
+        var tabletDy = dy * tabletPxPerCss;
+        return clamp(state.seekStartProgress - tabletDy / state.textHeight, 0, 1);
+      }
+    }
+
+    // 状态字段缺失时的保守兜底。
     var rect = els.previewWrap.getBoundingClientRect();
-    var height = Math.max(1, rect.height);
-    return clamp(state.seekStartProgress - (clientY - state.seekStartY) / height, 0, 1);
+    return clamp(state.seekStartProgress - dy / Math.max(1, rect.height), 0, 1);
   }
 
   function beginSeek(event) {

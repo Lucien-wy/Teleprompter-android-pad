@@ -12,8 +12,8 @@ import java.nio.charset.StandardCharsets;
  */
 public class MjpegStream extends InputStream {
 
-    private static final long FRAME_INTERVAL_MS = 66L;
-    private static final int PIPE_BUFFER = 1024 * 512;
+    private static final long FRAME_INTERVAL_MS = 33L;
+    private static final int PIPE_BUFFER = 1024 * 1024;
 
     private final PipedInputStream input;
     private final PipedOutputStream output;

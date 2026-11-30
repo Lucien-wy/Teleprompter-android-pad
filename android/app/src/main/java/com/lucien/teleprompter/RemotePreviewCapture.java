@@ -12,22 +12,26 @@ import android.webkit.WebView;
 
 import java.io.ByteArrayOutputStream;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * 按需截取 WebView 当前画面，供手机端低频预览。
- * 只有手机请求 /preview.jpg 时才捕获，不在后台持续截屏。
+ * 按需截取 WebView 画面，供手机端预览。
+ * PixelCopy 在 UI 线程完成，缩放/JPEG 压缩放到单独线程，避免拖慢提词滚动。
  */
 public class RemotePreviewCapture {
 
     private static final String TAG = "RemotePreview";
-    private static final int MAX_WIDTH = 720;
-    private static final int JPEG_QUALITY = 55;
-    private static final long CACHE_MS = 40L;
+    private static final int MAX_WIDTH = 560;
+    private static final int JPEG_QUALITY = 45;
+    private static final long CACHE_MS = 15L;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final ExecutorService compressor = Executors.newSingleThreadExecutor();
     private final AtomicBoolean inFlight = new AtomicBoolean(false);
     private volatile byte[] lastJpeg;
     private volatile long lastAt;
@@ -73,6 +77,7 @@ public class RemotePreviewCapture {
 
     private void captureOnUi(WebView webView, Window window, int width, int height,
                              AtomicReference<byte[]> result, CountDownLatch latch) {
+        Bitmap bitmap = null;
         try {
             if (webView.getWindowToken() == null) {
                 latch.countDown();
@@ -91,34 +96,53 @@ public class RemotePreviewCapture {
             }
 
             Rect rect = new Rect(left, top, right, bottom);
-            Bitmap bitmap = Bitmap.createBitmap(rect.width(), rect.height(), Bitmap.Config.ARGB_8888);
-
-            PixelCopy.request(window, rect, bitmap, copyResult -> {
-                try {
-                    if (copyResult == PixelCopy.SUCCESS) {
-                        result.set(compress(bitmap));
+            bitmap = Bitmap.createBitmap(rect.width(), rect.height(), Bitmap.Config.ARGB_8888);
+            final Bitmap target = bitmap;
+            PixelCopy.request(window, rect, target, copyResult -> {
+                if (copyResult == PixelCopy.SUCCESS) {
+                    submitCompress(target, result, latch);
+                } else {
+                    Log.w(TAG, "PixelCopy failed: " + copyResult);
+                    target.recycle();
+                    Bitmap fallback = drawFallbackBitmap(webView);
+                    if (fallback != null) {
+                        submitCompress(fallback, result, latch);
                     } else {
-                        Log.w(TAG, "PixelCopy failed: " + copyResult);
-                        result.set(drawFallback(webView));
+                        latch.countDown();
                     }
+                }
+            }, mainHandler);
+        } catch (Exception e) {
+            Log.w(TAG, "Preview capture failed: " + e.getMessage());
+            if (bitmap != null) bitmap.recycle();
+            Bitmap fallback = drawFallbackBitmap(webView);
+            if (fallback != null) {
+                submitCompress(fallback, result, latch);
+            } else {
+                latch.countDown();
+            }
+        }
+    }
+
+    private void submitCompress(Bitmap bitmap, AtomicReference<byte[]> result, CountDownLatch latch) {
+        try {
+            compressor.execute(() -> {
+                try {
+                    result.set(compress(bitmap));
                 } catch (Exception e) {
                     Log.w(TAG, "Preview compress failed: " + e.getMessage());
                 } finally {
                     bitmap.recycle();
                     latch.countDown();
                 }
-            }, mainHandler);
-        } catch (Exception e) {
-            Log.w(TAG, "Preview capture failed: " + e.getMessage());
-            try {
-                result.set(drawFallback(webView));
-            } finally {
-                latch.countDown();
-            }
+            });
+        } catch (RejectedExecutionException e) {
+            bitmap.recycle();
+            latch.countDown();
         }
     }
 
-    private byte[] drawFallback(WebView webView) {
+    private Bitmap drawFallbackBitmap(WebView webView) {
         try {
             int width = webView.getWidth();
             int height = webView.getHeight();
@@ -126,9 +150,7 @@ public class RemotePreviewCapture {
             Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(bitmap);
             webView.draw(canvas);
-            byte[] jpeg = compress(bitmap);
-            bitmap.recycle();
-            return jpeg;
+            return bitmap;
         } catch (Exception e) {
             Log.w(TAG, "draw fallback failed: " + e.getMessage());
             return null;
@@ -159,5 +181,6 @@ public class RemotePreviewCapture {
     public void destroy() {
         lastJpeg = null;
         lastAt = 0;
+        compressor.shutdownNow();
     }
 }
