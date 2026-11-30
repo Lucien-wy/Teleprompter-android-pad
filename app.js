@@ -1688,10 +1688,10 @@
       if (bridge && typeof bridge.isClientActive === 'function') {
         try { active = !!bridge.isClientActive(); } catch (e) {}
       }
-      // 有遥控客户端时 30Hz 发布真实 offset；没有客户端时退回 4Hz。
+      // 有遥控客户端且正在播放时 60Hz 发布真实 offset；否则退回约 4Hz。
       var fast = active && state.view === 'stage' && state.playing;
-      if (fast || remoteTick % 8 === 0) publishRemoteState();
-    }, 33);
+      if (fast || remoteTick % 16 === 0) publishRemoteState();
+    }, 16);
     setInterval(syncRemoteControls, 250);
 
     if (document.fonts && document.fonts.ready) {

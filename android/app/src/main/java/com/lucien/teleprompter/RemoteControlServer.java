@@ -56,6 +56,9 @@ public class RemoteControlServer extends NanoHTTPD {
         if ("/icon.png".equals(uri)) {
             return asset("remote/icon.png", "image/png", false);
         }
+        if ("/nosleep.mp4".equals(uri)) {
+            return asset("remote/nosleep.mp4", "video/mp4", false);
+        }
 
         if (!"/api/state".equals(uri)
             && !"/api/event".equals(uri)
@@ -247,7 +250,7 @@ public class RemoteControlServer extends NanoHTTPD {
                     }
                     data = ("data: " + json + "\n\n").getBytes(StandardCharsets.UTF_8);
                     offset = 0;
-                    nextAt = System.currentTimeMillis() + 33;
+                    nextAt = System.currentTimeMillis() + 16;
                 }
                 int n = Math.min(len, data.length - offset);
                 System.arraycopy(data, offset, buffer, off, n);

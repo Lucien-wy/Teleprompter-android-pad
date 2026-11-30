@@ -56,11 +56,7 @@ public class RemoteControlDialog {
     }
 
     public void show() {
-        if (manager.isClientActive()) {
-            Toast.makeText(activity, "遥控端已连接", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
+        boolean connected = manager.isClientActive();
         List<String> urls = manager.getUrls();
         String primaryUrl = urls.isEmpty() ? null : urls.get(0);
 
@@ -70,14 +66,16 @@ public class RemoteControlDialog {
         root.setPadding(pad, dp(8), pad, dp(18));
 
         TextView intro = new TextView(activity);
-        intro.setText("手机与平板连接同一 Wi-Fi 或手机热点后，用手机相机扫码；也可以手动打开下面的地址并输入 PIN。");
+        intro.setText(connected
+            ? "遥控端已连接，手机正在控制平板。需要断开时点下面的「停止遥控」。"
+            : "手机与平板连接同一 Wi-Fi 或手机热点后，用手机相机扫码；也可以手动打开下面的地址并输入 PIN。");
         intro.setTextSize(14);
         intro.setLineSpacing(dp(3), 1f);
         root.addView(intro, matchWrap());
 
         TextView pinLabel = new TextView(activity);
         String pin = manager.getPin();
-        pinLabel.setText("PIN  " + (pin == null ? "----" : pin));
+        pinLabel.setText(connected ? "遥控端已连接" : "PIN  " + (pin == null ? "----" : pin));
         pinLabel.setTextSize(30);
         pinLabel.setGravity(Gravity.CENTER);
         pinLabel.setPadding(0, dp(18), 0, dp(14));
@@ -93,7 +91,7 @@ public class RemoteControlDialog {
             new LinearLayout.LayoutParams(dp(240), dp(240));
         qrParams.gravity = Gravity.CENTER_HORIZONTAL;
         qrView.setLayoutParams(qrParams);
-        if (primaryUrl == null) {
+        if (connected || primaryUrl == null) {
             qrView.setVisibility(View.GONE);
         } else {
             Bitmap qr = makeQr(primaryUrl);
@@ -162,7 +160,7 @@ public class RemoteControlDialog {
         scroll.addView(root);
 
         dialog = new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle("手机遥控")
+            .setTitle(connected ? "手机遥控 · 已连接" : "手机遥控")
             .setView(scroll)
             .setCancelable(true)
             .create();
@@ -171,7 +169,9 @@ public class RemoteControlDialog {
             manager.restoreFullscreen();
         });
         dialog.show();
-        handler.postDelayed(connectionCheck, 500);
+        if (!connected) {
+            handler.postDelayed(connectionCheck, 500);
+        }
     }
 
     private LinearLayout.LayoutParams matchWrap() {

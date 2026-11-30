@@ -35,7 +35,18 @@ button { touch-action: manipulation; }
 .conn-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); box-shadow: 0 0 0 4px rgba(255,255,255,.05); }
 .conn-dot.is-online { background: var(--ok); box-shadow: 0 0 0 4px rgba(74,222,128,.13); }
 .conn-dot.is-offline { background: var(--danger); }
-.conn-text { color: var(--muted); font-size: 13px; }
+
+.topbar-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.conn-text { color: var(--muted); font-size: 13px; white-space: nowrap; }
+.fs-btn {
+  width: 34px; height: 32px; flex: none; padding: 0;
+  border: 1px solid var(--line); border-radius: 9px;
+  background: var(--card-2); color: var(--text);
+  font-size: 17px; line-height: 1; cursor: pointer;
+}
+.fs-btn[aria-pressed="true"] { background: var(--text); color: #111; }
+.fs-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 .content {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
   width: 100%; max-width: 760px; margin: 0 auto; padding: 0 14px 34px;
@@ -94,14 +105,14 @@ button { touch-action: manipulation; }
 .btn-ghost { border-color: var(--line); }
 .btn[aria-pressed="true"] { background: var(--text); color: #111; }
 .control-grid[aria-disabled="true"] .btn { opacity: .38; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 13px 14px; }
-.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
-.card h2 { margin: 0; font-size: 14px; font-weight: 700; color: var(--muted); }
-.value { font-size: 17px; font-weight: 750; font-variant-numeric: tabular-nums; }
-.stepper { display: flex; align-items: center; gap: 9px; }
-.btn-step { flex: none; width: 47px; min-height: 44px; padding: 0; font-size: 18px; background: var(--card-2); border-color: var(--line); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 9px 12px; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 5px; }
+.card h2 { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
+.value { font-size: 15px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.stepper { display: flex; align-items: center; gap: 8px; }
+.btn-step { flex: none; width: 42px; min-height: 36px; padding: 0; font-size: 16px; background: var(--card-2); border-color: var(--line); }
 .slider {
-  position: relative; flex: 1 1 auto; min-width: 80px; height: 44px;
+  position: relative; flex: 1 1 auto; min-width: 80px; height: 36px;
   touch-action: none; outline: none; cursor: default; border-radius: 8px;
 }
 .slider-rail {
@@ -111,8 +122,8 @@ button { touch-action: manipulation; }
 }
 .slider-fill { height: 100%; width: 0; background: var(--accent); border-radius: inherit; }
 .slider-thumb {
-  position: absolute; top: 50%; left: 13px; width: 28px; height: 28px;
-  margin-top: -14px; margin-left: -14px; padding: 0;
+  position: absolute; top: 50%; left: 13px; width: 24px; height: 24px;
+  margin-top: -12px; margin-left: -12px; padding: 0;
   border-radius: 50%; border: 2px solid #0b0b0d;
   background: var(--text); box-shadow: 0 2px 9px rgba(0, 0, 0, 0.5);
   touch-action: none; cursor: grab; box-sizing: border-box;
@@ -121,11 +132,9 @@ button { touch-action: manipulation; }
 .slider[aria-disabled="true"] { opacity: .38; pointer-events: none; }
 .slider:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .range { flex: 1 1 auto; min-width: 70px; height: 40px; margin: 0; accent-color: var(--accent); background: transparent; }
-.hint { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
-.advanced summary { cursor: pointer; color: var(--muted); font-weight: 650; font-size: 14px; }
-.adv-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
-.adv-row label { flex: none; width: 32px; color: var(--muted); font-size: 12px; }
-.adv-row output { flex: none; width: 46px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+.adv-row { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.adv-row label { flex: none; width: 30px; color: var(--muted); font-size: 12px; }
+.adv-row output { flex: none; width: 42px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
 .adv-row .slider { flex: 1 1 auto; }
 .footnote { margin: 2px 4px 0; color: #71717a; font-size: 11.5px; line-height: 1.6; text-align: center; }
 .pin-overlay {

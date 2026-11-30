@@ -16,7 +16,10 @@
         <span id="connDot" class="conn-dot" aria-hidden="true"></span>
         <span>提词器遥控</span>
       </div>
-      <div id="connText" class="conn-text">连接中…</div>
+      <div class="topbar-actions">
+        <div id="connText" class="conn-text">连接中…</div>
+        <button id="fullscreenBtn" class="fs-btn" type="button" aria-label="进入全屏" aria-pressed="false" title="进入全屏">⛶</button>
+      </div>
     </header>
 
     <main class="content">
@@ -71,7 +74,6 @@
           </div>
           <button id="cpmUp" class="btn btn-step" type="button" aria-label="加快速度">＋</button>
         </div>
-        <p class="hint">调整后，平板剩余时间会同步更新。</p>
       </section>
 
       <section class="card">
@@ -89,8 +91,10 @@
         </div>
       </section>
 
-      <details class="card advanced">
-        <summary>更多排版</summary>
+      <section class="card layout-card">
+        <div class="card-head">
+          <h2>排版</h2>
+        </div>
         <div class="adv-row">
           <label>行距</label>
           <div id="lineSlider" class="slider" role="slider" tabindex="0" aria-label="行距" aria-valuemin="1" aria-valuemax="2" aria-valuenow="1.6">
@@ -107,7 +111,7 @@
           </div>
           <output id="marginValue" class="value">5%</output>
         </div>
-      </details>
+      </section>
 
       <p class="footnote">手机与平板需在同一 Wi-Fi / 热点；控制数据只在局域网内传输，不经过互联网。</p>
       </div>
