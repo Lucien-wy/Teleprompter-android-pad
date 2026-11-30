@@ -13,8 +13,6 @@
     immersiveExit: document.getElementById('immersiveExit'),
     previewWrap: document.getElementById('previewWrap'),
     previewStage: document.getElementById('previewStage'),
-    previewStill: document.getElementById('previewStill'),
-    previewCanvas: document.getElementById('previewCanvas'),
     previewText: document.getElementById('previewText'),
     previewEmpty: document.getElementById('previewEmpty'),
     stateLabel: document.getElementById('stateLabel'),
@@ -61,12 +59,7 @@
     previewRatioKey: '',
     previewMetricsDirty: true,
     previewMetricsTimer: null,
-    lastAnimAt: 0,
     pendingSettings: {},
-    stillKey: '',
-    stillUrl: '',
-    stillTimer: null,
-    stillTimerKey: '',
     lastSampleAt: 0,
     sampleGaps: [],
     bufferMs: PREVIEW_BUFFER_MS,
@@ -681,18 +674,11 @@
     if (!(rect.width > 0) || !(state.viewportWidth > 0)) return false;
     var scale = rect.width / state.viewportWidth;
     state.previewScaleValue = scale;
-    // 按平板真实字号/宽度排版，再整体缩放，保证换行和行数与平板一致。
-    els.previewCanvas.style.width = state.viewportWidth + 'px';
-    els.previewCanvas.style.height = state.viewportHeight + 'px';
-    els.previewCanvas.style.transform = 'scale(' + scale + ')';
-    els.previewText.style.fontSize = state.fontSize + 'px';
+    els.previewText.style.fontSize = (state.fontSize * scale) + 'px';
     els.previewText.style.lineHeight = String(state.lineHeight);
     els.previewText.style.left = state.sideMargin + '%';
     els.previewText.style.right = state.sideMargin + '%';
-    els.previewText.style.top = Math.max(84, state.viewportHeight * 0.16) + 'px';
-    // 排版或缩放变化后，直接对齐平板最新绝对 offset，避免重排后差一行。
-    state.previewSamples = [];
-    state.renderOffset = state.offset;
+    els.previewText.style.top = Math.max(84 * scale, rect.height * 0.16) + 'px';
     return true;
   }
 
@@ -732,65 +718,8 @@
     });
   }
 
-  function scheduleStillPreview() {
-    if (!state.stage || state.playing || !state.pin) return;
-    var key = [state.offset.toFixed(0), state.fontSize, state.lineHeight,
-      state.sideMargin, state.mirror ? 1 : 0, state.cpm, state.remainingText].join('|');
-    if (state.stillKey === key) return;
-    // SSE 在暂停时也会高频重复状态，相同 key 不能重置计时器，否则永远到不了截图请求。
-    if (state.stillTimer && state.stillTimerKey === key) return;
-    if (state.stillTimer) clearTimeout(state.stillTimer);
-    state.stillTimerKey = key;
-    state.stillTimer = setTimeout(function () {
-      state.stillTimer = null;
-      state.stillTimerKey = '';
-      fetchStillPreview(key);
-    }, 220);
-  }
-
-  function fetchStillPreview(key) {
-    if (!state.stage || state.playing || !state.pin) return;
-    if (state.stillKey === key) return;
-    state.stillKey = key;
-    fetch(query('/preview.jpg') + '&t=' + Date.now(), { cache: 'no-store' })
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.blob();
-      }).then(function (blob) {
-        if (state.stillKey !== key) return;
-        var url = URL.createObjectURL(blob);
-        if (state.stillUrl) URL.revokeObjectURL(state.stillUrl);
-        state.stillUrl = url;
-        els.previewStill.src = url;
-        els.previewStill.hidden = false;
-        els.previewEmpty.hidden = true;
-      }).catch(function () {
-        if (state.stillKey === key) state.stillKey = '';
-      });
-  }
-
   function renderTextPreview() {
-    if (!state.stage) {
-      els.previewStill.hidden = true;
-      els.previewStage.hidden = true;
-      els.previewEmpty.hidden = false;
-      return;
-    }
-    // 暂停/静态时用平板单帧截图，精确显示真实行位置；播放时用文本预览。
-    if (!state.playing) {
-      els.previewStage.hidden = true;
-      scheduleStillPreview();
-      if (state.stillUrl) {
-        els.previewStill.hidden = false;
-        els.previewEmpty.hidden = true;
-      } else {
-        els.previewStill.hidden = true;
-        els.previewEmpty.hidden = false;
-      }
-      return;
-    }
-    els.previewStill.hidden = true;
-    var ready = state.scriptLoaded && !!state.script;
+    var ready = state.stage && state.scriptLoaded && !!state.script;
     els.previewStage.hidden = !ready;
     els.previewEmpty.hidden = ready;
     if (!ready) return;
@@ -836,21 +765,13 @@
   }
 
   function renderPreviewOffset() {
-    if (!(state.previewScaleValue > 0)) return;
-    // canvas 已整体缩放，这里只用平板像素平移，避免二次缩放误差。
+    var scale = state.previewScaleValue;
+    if (!(scale > 0)) return;
     els.previewText.style.transform =
-      'translate3d(0,' + (-state.renderOffset) + 'px,0)';
+      'translate3d(0,' + (-state.renderOffset * scale) + 'px,0)';
   }
 
   function animatePreview() {
-    var nowFrame = performance.now();
-    if (state.lastAnimAt && nowFrame - state.lastAnimAt > 400) {
-      // 主线程被首次排版/GC 冻结后，丢弃旧样本并直接对齐最新真实 offset。
-      state.previewSamples = [];
-      state.renderOffset = state.offset;
-      renderPreviewOffset();
-    }
-    state.lastAnimAt = nowFrame;
     if (state.stage && state.scriptLoaded && state.playing &&
         !state.seeking && state.previewSamples.length > 0) {
       var target = performance.now() - state.bufferMs;
@@ -1111,8 +1032,6 @@
         state.stopped = false;
         startSse();
         requestState();
-        state.previewSamples = [];
-        state.renderOffset = state.offset;
         renderTextPreview();
         fetchScript();
         ensureAwake();
