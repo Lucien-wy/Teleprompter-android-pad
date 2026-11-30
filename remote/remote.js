@@ -97,7 +97,6 @@
   function isPin(pin) { return /^\d{6}$/.test(pin); }
 
   var wakeLock = null;
-  var noSleepVideo = null;
   var wakeWarned = false;
   var firstGestureDone = false;
 
@@ -148,36 +147,10 @@
     if (p && p.catch) p.catch(function () {});
   }
 
-  function playNoSleep() {
-    if (!noSleepVideo) return;
-    var p = noSleepVideo.play();
-    if (p && p.catch) {
-      p.catch(function () {
-        if (firstGestureDone && !wakeWarned) {
-          wakeWarned = true;
-          showToast('当前浏览器不允许屏幕常亮');
-        }
-      });
-    }
-  }
-
-  function enableNoSleep() {
-    if (noSleepVideo) {
-      playNoSleep();
-      return;
-    }
-    var video = document.createElement('video');
-    video.src = 'nosleep.mp4';
-    video.muted = true;
-    video.loop = true;
-    video.autoplay = true;
-    video.setAttribute('playsinline', '');
-    video.setAttribute('aria-hidden', 'true');
-    video.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;' +
-      'opacity:0.01;pointer-events:none;z-index:-1;';
-    document.body.appendChild(video);
-    noSleepVideo = video;
-    playNoSleep();
+  function showWakeUnavailable() {
+    if (!firstGestureDone || wakeWarned) return;
+    wakeWarned = true;
+    showToast('当前浏览器不允许屏幕常亮，请关闭手机自动锁屏');
   }
 
   function ensureAwake() {
@@ -188,12 +161,11 @@
           lock.addEventListener('release', function () { wakeLock = null; });
         }
       }).catch(function () {
-        enableNoSleep();
+        showWakeUnavailable();
       });
     } else {
-      enableNoSleep();
+      showWakeUnavailable();
     }
-    playNoSleep();
   }
 
   function releaseWake() {
@@ -201,20 +173,13 @@
       try { wakeLock.release(); } catch (e) {}
       wakeLock = null;
     }
-    if (noSleepVideo) {
-      try { noSleepVideo.pause(); } catch (e) {}
-    }
   }
 
   function onFirstUserGesture() {
-    if (firstGestureDone) {
-      playNoSleep();
-      return;
-    }
+    if (firstGestureDone) return;
     firstGestureDone = true;
     tryAutoFullscreen();
     ensureAwake();
-    playNoSleep();
   }
 
   var SLIDER_PAD = 13;

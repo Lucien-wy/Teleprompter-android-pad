@@ -56,9 +56,6 @@ public class RemoteControlServer extends NanoHTTPD {
         if ("/icon.png".equals(uri)) {
             return asset("remote/icon.png", "image/png", false);
         }
-        if ("/nosleep.mp4".equals(uri)) {
-            return asset("remote/nosleep.mp4", "video/mp4", false);
-        }
 
         if (!"/api/state".equals(uri)
             && !"/api/event".equals(uri)
