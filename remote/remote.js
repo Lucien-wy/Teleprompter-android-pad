@@ -100,6 +100,35 @@
   var wakeWarned = false;
   var firstGestureDone = false;
 
+  function stripVideos() {
+    var videos = document.querySelectorAll('video');
+    for (var i = 0; i < videos.length; i++) {
+      var v = videos[i];
+      try {
+        v.pause();
+        v.removeAttribute('src');
+        v.load();
+        v.remove();
+      } catch (e) {}
+    }
+  }
+
+  function lockCurrentOrientation() {
+    if (!fullscreenElement() || !screen.orientation || !screen.orientation.lock) return;
+    var type = window.matchMedia('(orientation: landscape)').matches
+      ? 'landscape' : 'portrait';
+    try {
+      var p = screen.orientation.lock(type);
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+
+  function unlockOrientation() {
+    if (screen.orientation && screen.orientation.unlock) {
+      try { screen.orientation.unlock(); } catch (e) {}
+    }
+  }
+
   function fullscreenElement() {
     return document.fullscreenElement || document.webkitFullscreenElement || null;
   }
@@ -131,11 +160,14 @@
   }
 
   function toggleFullscreen() {
+    stripVideos();
     var p;
     if (fullscreenElement()) {
       p = fullscreenExit();
+      unlockOrientation();
     } else {
       p = fullscreenRequest();
+      if (p && p.then) p.then(lockCurrentOrientation).catch(function () {});
     }
     if (p && p.catch) p.catch(function () {});
     ensureAwake();
@@ -143,7 +175,9 @@
 
   function tryAutoFullscreen() {
     if (fullscreenElement()) return;
+    stripVideos();
     var p = fullscreenRequest();
+    if (p && p.then) p.then(lockCurrentOrientation).catch(function () {});
     if (p && p.catch) p.catch(function () {});
   }
 
@@ -909,11 +943,13 @@
       updateFullscreenButton();
       ensureAwake();
       invalidatePreviewMetrics();
+      if (fullscreenElement()) lockCurrentOrientation(); else unlockOrientation();
     });
     document.addEventListener('webkitfullscreenchange', function () {
       updateFullscreenButton();
       ensureAwake();
       invalidatePreviewMetrics();
+      if (fullscreenElement()) lockCurrentOrientation(); else unlockOrientation();
     });
     window.addEventListener('resize', invalidatePreviewMetrics);
 
@@ -968,6 +1004,7 @@
     if (!isPin(pin)) {
       try { pin = sessionStorage.getItem(PIN_KEY) || ''; } catch (e) { pin = ''; }
     }
+    stripVideos();
     bind();
     initSliders();
     updateConnUI();

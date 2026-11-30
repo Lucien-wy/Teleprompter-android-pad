@@ -101,7 +101,7 @@ public class RemoteControlServer extends NanoHTTPD {
             Response response = newChunkedResponse(Response.Status.OK,
                 "text/event-stream", sseStream());
             addSecurityHeaders(response, false);
-            response.addHeader("Cache-Control", "no-store");
+            response.addHeader("Cache-Control", "no-store, no-cache, must-revalidate");
             response.addHeader("Connection", "keep-alive");
             response.addHeader("X-Accel-Buffering", "no");
             return response;
@@ -114,7 +114,7 @@ public class RemoteControlServer extends NanoHTTPD {
             Response response = newFixedLengthResponse(Response.Status.OK,
                 "text/plain; charset=utf-8", manager.getScript());
             addSecurityHeaders(response, false);
-            response.addHeader("Cache-Control", "no-store");
+            response.addHeader("Cache-Control", "no-store, no-cache, must-revalidate");
             return response;
         }
 
@@ -150,7 +150,7 @@ public class RemoteControlServer extends NanoHTTPD {
                     "multipart/x-mixed-replace; boundary=frame",
                     new MjpegStream(manager));
                 addSecurityHeaders(response, false);
-                response.addHeader("Cache-Control", "no-store");
+                response.addHeader("Cache-Control", "no-store, no-cache, must-revalidate");
                 return response;
             } catch (IOException e) {
                 return text(Response.Status.SERVICE_UNAVAILABLE, "Preview unavailable");
@@ -172,7 +172,7 @@ public class RemoteControlServer extends NanoHTTPD {
                 Response.Status.OK, "image/jpeg",
                 new ByteArrayInputStream(jpeg), jpeg.length);
             addSecurityHeaders(response, false);
-            response.addHeader("Cache-Control", "no-store");
+            response.addHeader("Cache-Control", "no-store, no-cache, must-revalidate");
             return response;
         }
 
@@ -191,7 +191,7 @@ public class RemoteControlServer extends NanoHTTPD {
             Response response = newFixedLengthResponse(
                 Response.Status.OK, mime, new ByteArrayInputStream(bytes), bytes.length);
             addSecurityHeaders(response, html);
-            response.addHeader("Cache-Control", "no-cache");
+            response.addHeader("Cache-Control", "no-store, no-cache, must-revalidate");
             return response;
         } catch (IOException e) {
             Log.w(TAG, "Asset missing: " + name);
@@ -203,7 +203,7 @@ public class RemoteControlServer extends NanoHTTPD {
         Response response = newFixedLengthResponse(status,
             "text/plain; charset=utf-8", body);
         addSecurityHeaders(response, false);
-        response.addHeader("Cache-Control", "no-store");
+        response.addHeader("Cache-Control", "no-store, no-cache, must-revalidate");
         return response;
     }
 
@@ -211,7 +211,7 @@ public class RemoteControlServer extends NanoHTTPD {
         Response response = newFixedLengthResponse(Response.Status.OK,
             "application/json; charset=utf-8", body);
         addSecurityHeaders(response, false);
-        response.addHeader("Cache-Control", "no-store");
+        response.addHeader("Cache-Control", "no-store, no-cache, must-revalidate");
         return response;
     }
 
