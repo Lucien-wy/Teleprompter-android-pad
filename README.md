@@ -63,15 +63,15 @@ V1.0.0 提供固定签名的 release APK。签名密钥只保存在本机 `.sign
 
 - 仓库：<https://github.com/Lucien-wy/Teleprompter-android-pad>
 - **固定签名 APK**：[dist/teleprompter-v1.0.0-release.apk](dist/teleprompter-v1.0.0-release.apk)
-- APK SHA-256：`12be7609ecc63636a2d023026cae91f074a3e4c2ac8358e3d54d050665856c81`
+- APK SHA-256：`7882affea1a32379ebbc27055823fd65e756aa777dba226331fd0a356de5ab52`
 - 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
-- 包名/版本：`com.lucien.teleprompter` / versionCode 3 / versionName 1.0.0
+- 包名/版本：`com.lucien.teleprompter` / versionCode 104 / versionName 1.0.0
 - 权限：仅 `package: com.lucien.teleprompter`，无 `INTERNET`
-- GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.0.0>。运行 `Build Signed Release APK` 工作流后，Release 里的旧 debug 资产会被替换为固定签名 APK。
+- GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.0.0>。已更新为固定签名 APK，旧 debug 资产已删除。
 
 ### 安装与升级
 
-1. **一次性迁移**：旧版是 CI debug 签名，与 release 签名不同。请先在平板上卸载旧版“提词器”，再安装 `dist/teleprompter-v1.0.0-release.apk`。
+1. **一次性迁移**：如果平板还是旧的 CI debug 签名版本，请先卸载旧版“提词器”，再安装 `dist/teleprompter-v1.0.0-release.apk`。如果已经装过上一版本地 release（versionCode 3），直接覆盖安装本 APK 即可。
 2. 之后所有使用同一把 `.signing/release.jks` 签名、且 versionCode 递增的 APK，都可以直接覆盖安装，不需要再卸载。
 3. 目标 Android 8.0+；安装后完全离线可用。
 
@@ -85,8 +85,9 @@ V1.0.0 提供固定签名的 release APK。签名密钥只保存在本机 `.sign
   - `ANDROID_KEY_ALIAS`
   - `ANDROID_KEY_PASSWORD`
 - 这四个值已生成到本机 `.signing/github-secrets.txt`（不提交）。在 GitHub 仓库 **Settings → Secrets and variables → Actions** 添加后，运行 **Build Signed Release APK** 工作流即可。
+- 也兼容只建一个名为 `TELEPROMPT` 的 secret，把 `.signing/github-secrets.txt` 整份内容粘贴进去；工作流会自动解析四个字段。当前仓库采用的就是这种单 secret 配置。
 - 该工作流会用 `assembleRelease` 构建、使用同一把密钥签名、校验无 `INTERNET`，然后删除 Release 里旧的 debug 资产并上传固定签名 APK。
-- CI 会把 versionCode 覆盖为 `100 + run_number`，确保高于本地 release 的 versionCode 3，从而可以直接覆盖安装。
+- CI 会用 `100 + run_number` 作为 versionCode（本次为 104），确保高于本地默认的 versionCode 3，从而可以直接覆盖安装。
 - 普通 `android.yml` 只构建 debug 测试包，不再上传 GitHub Release。
 
 ### 构建
