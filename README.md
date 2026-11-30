@@ -59,30 +59,42 @@ Android 平板使用 Chrome 打开同一地址，通过菜单「添加到主屏�
 
 ## Android 离线 APK（V1.0.0）
 
-V1.0.0 的 Android 包由 GitHub Actions 构建，本机无需 Android SDK。
+V1.0.0 提供固定签名的 release APK。签名密钥只保存在本机 `.signing/`，已加入 `.gitignore`，不会提交到公开仓库。
 
 - 仓库：<https://github.com/Lucien-wy/Teleprompter-android-pad>
-- **V1.0.0 下载**：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.0.0>
-- 工作流：`.github/workflows/android.yml`
-- 触发：push `main`、push tag `v1.0.0`，或在 Actions 页面手动 `workflow_dispatch`
-- 产物：`teleprompter-v1.0.0-debug.apk`（Actions artifact，以及 tag 触发的 GitHub Release V1.0.0）
-- APK 内部 assets 已包含全部 Web 资源；安装后完全离线
+- **固定签名 APK**：[dist/teleprompter-v1.0.0-release.apk](dist/teleprompter-v1.0.0-release.apk)
+- APK SHA-256：`12be7609ecc63636a2d023026cae91f074a3e4c2ac8358e3d54d050665856c81`
+- 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
+- 包名/版本：`com.lucien.teleprompter` / versionCode 3 / versionName 1.0.0
+- 权限：仅 `package: com.lucien.teleprompter`，无 `INTERNET`
+- GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.0.0>。运行 `Build Signed Release APK` 工作流后，Release 里的旧 debug 资产会被替换为固定签名 APK。
+
+### 安装与升级
+
+1. **一次性迁移**：旧版是 CI debug 签名，与 release 签名不同。请先在平板上卸载旧版“提词器”，再安装 `dist/teleprompter-v1.0.0-release.apk`。
+2. 之后所有使用同一把 `.signing/release.jks` 签名、且 versionCode 递增的 APK，都可以直接覆盖安装，不需要再卸载。
+3. 目标 Android 8.0+；安装后完全离线可用。
+
+### 固定签名与 GitHub Actions
+
+- 密钥：`.signing/release.jks`（JKS，RSA 4096，别名 `teleprompter`，有效期 10000 天）。
+- 密码：`.signing/keystore.properties`。**务必把整个 `.signing/` 目录备份到安全位置；丢失后无法再覆盖升级。**
+- GitHub Actions 使用四个 encrypted secrets：
+  - `ANDROID_KEYSTORE_BASE64`
+  - `ANDROID_KEYSTORE_PASSWORD`
+  - `ANDROID_KEY_ALIAS`
+  - `ANDROID_KEY_PASSWORD`
+- 这四个值已生成到本机 `.signing/github-secrets.txt`（不提交）。在 GitHub 仓库 **Settings → Secrets and variables → Actions** 添加后，运行 **Build Signed Release APK** 工作流即可。
+- 该工作流会用 `assembleRelease` 构建、使用同一把密钥签名、校验无 `INTERNET`，然后删除 Release 里旧的 debug 资产并上传固定签名 APK。
+- CI 会把 versionCode 覆盖为 `100 + run_number`，确保高于本地 release 的 versionCode 3，从而可以直接覆盖安装。
+- 普通 `android.yml` 只构建 debug 测试包，不再上传 GitHub Release。
 
 ### 构建
 
-1. 推送 `main` 后自动构建；推送 tag `v1.0.0` 会额外创建 GitHub Release。
-2. Actions 自动安装 JDK 17、Android SDK 35、Gradle 8.11.1。
-3. `scripts/sync-web-assets.sh` 把根目录 Web 资源复制到 `android/app/src/main/assets/www/`。
-4. 构建后自动检查：`aapt` 确认无 `INTERNET` 权限、`apksigner` 签名、生成 SHA-256。
-
-### 安装
-
-1. 从 GitHub Actions 的 artifact 或 Releases 的 V1.0.0 下载 APK。
-2. 传到 Android 平板，在文件管理器中打开并允许「安装未知应用」；或连接 USB 后执行：
-   ```bash
-   adb install -r teleprompter-v1.0.0-debug.apk
-   ```
-3. 安装后无需联网，飞行模式下可正常使用。
+- `android.yml`：push `main` 后构建 debug artifact，用于快速测试，不用于正式升级。
+- `release-signed.yml`：手动 `workflow_dispatch` 或 push tag 触发，读取 GitHub secrets，构建固定签名 release，并更新 GitHub Release。
+- 两个工作流都会执行 `scripts/sync-web-assets.sh`，把根目录 Web 资源复制到 `android/app/src/main/assets/www/`。
+- CI 会检查 APK 没有 `android.permission.INTERNET`，并用 `apksigner` 校验签名。
 
 ### 完全离线的保证
 
@@ -94,9 +106,9 @@ V1.0.0 的 Android 包由 GitHub Actions 构建，本机无需 Android SDK。
 
 ### 备注
 
-- 首版使用自动 debug 签名；覆盖升级若提示签名冲突，先卸载再安装。
+- 旧 debug 包不能覆盖安装到 release 包上；但只需卸载这一次。
 - 目标设备 Android 8.0+，建议更新 Android System WebView。
-- 如需保留数据升级，后续可加固定 keystore 或正式 release 签名。
+- release APK 已用 release 密钥签名，`application-debuggable` 为 false。
 
 ## 使用说明
 

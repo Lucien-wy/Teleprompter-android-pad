@@ -11,3 +11,7 @@ android/app/src/main/assets/www/
 
 # Local build artifacts
 dist/
+
+# Signing material must never be committed (repo is public)
+.signing/
+android/keystore.properties
