@@ -58,6 +58,8 @@
     previewLayoutKey: '',
     previewRatioKey: '',
     previewMetricsDirty: true,
+    previewMetricsTimer: null,
+    pendingSettings: {},
     lastSampleAt: 0,
     sampleGaps: [],
     bufferMs: PREVIEW_BUFFER_MS,
@@ -97,6 +99,24 @@
   function roundStep(n, step) { return Math.round(n / step) * step; }
   function isPin(pin) { return /^\d{6}$/.test(pin); }
 
+  function markSettingPending(key, value) {
+    state.pendingSettings[key] = { value: value, at: Date.now() };
+  }
+
+  function acceptSetting(key, serverValue, currentValue, tolerance) {
+    var pending = state.pendingSettings[key];
+    if (!pending) return serverValue;
+    if (Math.abs(serverValue - pending.value) <= tolerance) {
+      delete state.pendingSettings[key];
+      return serverValue;
+    }
+    if (Date.now() - pending.at > 1500) {
+      delete state.pendingSettings[key];
+      return serverValue;
+    }
+    return currentValue;
+  }
+
   var UA = navigator.userAgent || '';
   var FORCE_COMPAT = false;
   try {
@@ -104,8 +124,7 @@
   } catch (e) {}
   // Android WebView（Via/Mark.via 等）的系统全屏会走视频播放器 UI：
   // 强制横屏、亮度/音量手势、锁定/旋转/小窗按钮。这类浏览器改用页面内沉浸。
-  var COMPAT_FULLSCREEN = FORCE_COMPAT ||
-    /; wv\)/i.test(UA) || /Version\/4\.0/i.test(UA);
+  var COMPAT_FULLSCREEN = FORCE_COMPAT || /Android/i.test(UA);
 
   var wakeLock = null;
   var wakeWarned = false;
@@ -208,15 +227,6 @@
     ensureAwake();
   }
 
-  function tryAutoFullscreen() {
-    if (COMPAT_FULLSCREEN) return;
-    if (fullscreenElement()) return;
-    stripVideos();
-    var p = fullscreenRequest();
-    if (p && p.then) p.then(lockCurrentOrientation).catch(function () {});
-    if (p && p.catch) p.catch(function () {});
-  }
-
   function showWakeUnavailable() {
     if (!firstGestureDone || wakeWarned) return;
     wakeWarned = true;
@@ -248,7 +258,6 @@
   function onFirstUserGesture() {
     if (firstGestureDone) return;
     firstGestureDone = true;
-    tryAutoFullscreen();
     ensureAwake();
   }
 
@@ -537,13 +546,18 @@
       state.bufferMs = PREVIEW_BUFFER_MS;
       state.previewMetricsDirty = true;
       state.previewLayoutKey = '';
+      state.pendingSettings = {};
+      if (state.previewMetricsTimer) {
+        clearTimeout(state.previewMetricsTimer);
+        state.previewMetricsTimer = null;
+      }
     }
     state.playing = !!data.playing;
     state.completed = !!data.completed;
-    state.cpm = clamp(Number(data.cpm) || 280, 80, 600);
-    state.fontSize = clamp(Number(data.fontSize) || 100, 100, 300);
-    state.lineHeight = clamp(Number(data.lineHeight) || 1.6, 1, 2);
-    state.sideMargin = clamp(Number(data.sideMargin) || 0, 0, 20);
+    state.cpm = acceptSetting('cpm', clamp(Number(data.cpm) || 280, 80, 600), state.cpm, 5);
+    state.fontSize = acceptSetting('font', clamp(Number(data.fontSize) || 100, 100, 300), state.fontSize, 0.5);
+    state.lineHeight = acceptSetting('line', clamp(Number(data.lineHeight) || 1.6, 1, 2), state.lineHeight, 0.05);
+    state.sideMargin = acceptSetting('margin', clamp(Number(data.sideMargin) || 0, 0, 20), state.sideMargin, 0.5);
     state.mirror = !!data.mirror;
     state.textHeight = Number(data.textHeight) || 0;
     state.viewportWidth = Number(data.viewportWidth) || 0;
@@ -730,11 +744,22 @@
 
     var layoutKey = [state.viewportWidth, state.viewportHeight, state.fontSize,
       state.lineHeight, state.sideMargin].join('|');
-    if (state.previewMetricsDirty || layoutKey !== state.previewLayoutKey ||
-        !(state.previewScaleValue > 0)) {
+    if (state.previewMetricsDirty || !(state.previewScaleValue > 0)) {
       state.previewLayoutKey = layoutKey;
       state.previewMetricsDirty = false;
       if (!measurePreview()) return;
+    } else if (layoutKey !== state.previewLayoutKey) {
+      // 字号/行距/边距连续变化时，不每帧重排整篇预览；合并到 180ms 后一次。
+      state.previewLayoutKey = layoutKey;
+      if (!state.previewMetricsTimer) {
+        state.previewMetricsTimer = setTimeout(function () {
+          state.previewMetricsTimer = null;
+          state.previewMetricsDirty = true;
+          renderTextPreview();
+        }, 180);
+      }
+      renderPreviewOffset();
+      return;
     }
     renderPreviewOffset();
   }
@@ -804,24 +829,28 @@
 
   function setLocalCpm(value) {
     state.cpm = clamp(roundStep(Number(value), 10), 80, 600);
+    markSettingPending('cpm', state.cpm);
     els.cpmValue.textContent = state.cpm + ' 字/分';
     if (sliders.cpm && !sliders.cpm.isDragging()) sliders.cpm.setValue(state.cpm);
   }
 
   function setLocalFont(value) {
     state.fontSize = clamp(Math.round(Number(value)), 100, 300);
+    markSettingPending('font', state.fontSize);
     els.fontValue.textContent = state.fontSize + ' px';
     if (sliders.font && !sliders.font.isDragging()) sliders.font.setValue(state.fontSize);
   }
 
   function setLocalLine(value) {
     state.lineHeight = clamp(Math.round(Number(value) * 10) / 10, 1, 2);
+    markSettingPending('line', state.lineHeight);
     els.lineHeightValue.textContent = state.lineHeight.toFixed(1);
     if (sliders.line && !sliders.line.isDragging()) sliders.line.setValue(state.lineHeight);
   }
 
   function setLocalMargin(value) {
     state.sideMargin = clamp(Math.round(Number(value)), 0, 20);
+    markSettingPending('margin', state.sideMargin);
     els.marginValue.textContent = state.sideMargin + '%';
     if (sliders.margin && !sliders.margin.isDragging()) sliders.margin.setValue(state.sideMargin);
   }
@@ -1058,7 +1087,6 @@
       requirePin('');
     }
     requestAnimationFrame(animatePreview);
-    tryAutoFullscreen();
     ensureAwake();
   }
 
