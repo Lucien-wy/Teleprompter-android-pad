@@ -54,6 +54,8 @@
     previewSamples: [],
     sse: false,
     eventSource: null,
+    sseWatch: null,
+    lastSseAt: 0,
     textHeight: 0,
     viewportWidth: 0,
     viewportHeight: 0,
@@ -256,7 +258,18 @@
     stopSse();
     var source = new EventSource(query('/api/event'));
     state.eventSource = source;
-    state.sse = true;
+    // 关键：在收到第一条 SSE 消息之前不要关闭轮询。
+    // 否则 SSE 建连但没数据时，手机永远停在旧状态（例如“平板还未开始题词”）。
+    state.sse = false;
+    state.lastSseAt = 0;
+    if (state.sseWatch) clearInterval(state.sseWatch);
+    state.sseWatch = setInterval(function () {
+      if (!state.sse) return;
+      if (Date.now() - state.lastSseAt > 1500) {
+        stopSse();
+        startPolling();
+      }
+    }, 500);
     source.onopen = function () {
       if (state.eventSource !== source) return;
       state.connected = true;
@@ -265,6 +278,11 @@
     };
     source.onmessage = function (event) {
       if (state.eventSource !== source) return;
+      if (!state.sse) {
+        state.sse = true;
+        stopPolling();
+      }
+      state.lastSseAt = Date.now();
       try { handleStateData(JSON.parse(event.data)); } catch (e) {}
     };
     source.onerror = function () {
@@ -277,6 +295,10 @@
   function stopSse() {
     if (state.eventSource) {
       try { state.eventSource.close(); } catch (e) {}
+    }
+    if (state.sseWatch) {
+      clearInterval(state.sseWatch);
+      state.sseWatch = null;
     }
     state.eventSource = null;
     state.sse = false;

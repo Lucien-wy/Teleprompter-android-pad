@@ -1,8 +1,8 @@
-# 提词器 · PAD 提词工具 V1.2.5
+# 提词器 · PAD 提词工具 V1.2.6
 
 为平板（iPad / Android 平板）设计的轻量提词器：纯静态网页，也可打包成无需互联网的 Android APK；V1.1.0 起支持手机局域网遥控。编辑页上方是约五分之二屏高的输入框，下方直接列出最近 10 条历史文稿，滑动即可选择；一键进入沉浸式提词界面，可调字号、行距、两侧页边距、滚动速度、背景/文字颜色，文字默认居中对齐，支持左右镜像，实时显示按当前速度计算的剩余时间。
 
-V1.2.5 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），新增**手机局域网遥控**：手机连接同一 Wi-Fi/热点后，可在浏览器里查看与平板同比例的实时文本预览，并远程调整字号、速度、行距、边距、镜像与播放状态。语音识别接口仍为预留，未申请麦克风权限。
+V1.2.6 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），新增**手机局域网遥控**：手机连接同一 Wi-Fi/热点后，可在浏览器里查看与平板同比例的实时文本预览，并远程调整字号、速度、行距、边距、镜像与播放状态。语音识别接口仍为预留，未申请麦克风权限。
 
 ![提词舞台预览](preview/stage.png)
 
@@ -72,7 +72,7 @@ Android 平板使用 Chrome 打开同一地址，通过菜单「添加到主屏�
 6. 在手机预览画面上**上下拖动**可以直接调整当前进度；拖动距离按平板像素与整篇文字高度换算，和 Pad 上直接拖动一样跟手；拖动过程中连续节流发送，画面会跟着手指走，而不是松手后才跳转。
 7. 手机端开启镜像时，只改变平板显示；手机预览始终以正常方向渲染，方便观看。
 8. 手机遥控在线时，平板进入提词页会自动隐藏底部大控件、进度条和状态提示，但**保留「显示控件」按钮、左右速度/字号快捷按钮**，可以直接在平板上继续调整；断开后恢复。
-9. 手机预览改为手机端文本渲染，不再抓屏；平板不跑 PixelCopy/MJPEG，遥控开启时滚动不卡。播放时平板以 30Hz 发布真实 offset，手机通过一条 SSE 长连接接收，在真实样本之间做 90ms 缓冲插值到 60fps；不再每秒发 30 次状态请求，避免 HTTP 轮询抖动造成卡顿。预览不会跑到平板前面，也不会累计漂移。
+9. 手机预览改为手机端文本渲染，不再抓屏；平板不跑 PixelCopy/MJPEG，遥控开启时滚动不卡。播放时平板以 30Hz 发布真实 offset，手机通过一条 SSE 长连接接收，在真实样本之间做 90ms 缓冲插值到 60fps；不再每秒发 30 次状态请求，避免 HTTP 轮询抖动造成卡顿。SSE 收到第一条消息前仍保留轮询兜底，并有断流看门狗，不会因为 SSE 建连但无数据而停在「平板还未开始题词」。预览不会跑到平板前面，也不会累计漂移。
 10. 预览窗口在手机上吸顶；滚动调整下方排版选项时仍能看到实时效果。
 11. 遥控页所有滑杆都必须按住圆点拖动，点击滑轨不会跳值，避免误触。
 12. 遥控页在横屏手机、另一块 Pad 或 PC 上自动切换为左侧预览、右侧控制的双栏布局。
@@ -91,21 +91,21 @@ Android 平板使用 Chrome 打开同一地址，通过菜单「添加到主屏�
 - 平板与手机必须在同一子网；手机使用移动数据时，局域网地址仍可访问。
 - 预览只同步文稿、排版和滚动位置，不采集摄像头画面，也不录音；数据只在局域网内传输。
 
-## Android APK（V1.2.5）
+## Android APK（V1.2.6）
 
-V1.2.5 提供固定签名的 release APK，签名密钥只保存在本机 `.signing/`，已加入 `.gitignore`，不会提交到公开仓库。
+V1.2.6 提供固定签名的 release APK，签名密钥只保存在本机 `.signing/`，已加入 `.gitignore`，不会提交到公开仓库。
 
 - 仓库：<https://github.com/Lucien-wy/Teleprompter-android-pad>
-- **本地 APK**：[dist/teleprompter-v1.2.5-release.apk](dist/teleprompter-v1.2.5-release.apk)
+- **本地 APK**：[dist/teleprompter-v1.2.6-release.apk](dist/teleprompter-v1.2.6-release.apk)
 - 本地 APK SHA-256：`08fa7f0573bbc7bcd739074d0493363980cf134a16beadb04fd69642cfde905e`
 - 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
-- 包名/版本：`com.lucien.teleprompter` / versionCode 1042 / versionName 1.2.5
+- 包名/版本：`com.lucien.teleprompter` / 本地 versionCode 114 / versionName 1.2.6
 - 权限：`android.permission.INTERNET`（仅本地监听）；无 `RECORD_AUDIO`、定位、存储权限
-- GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.2.5>（签名工作流运行后创建/更新）
+- GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.2.6>（签名工作流运行后创建/更新）
 
 ### 安装与升级
 
-1. 已安装 V1.0.0（104）、V1.1.0（1005）、V1.1.1（1006）、V1.1.2（1007）、V1.2.0（1008）、V1.2.1（1030）、V1.2.2（1033）、V1.2.3（1036）或 V1.2.4（1039）：可直接覆盖安装 V1.2.5（1042），不需要卸载。
+1. 已安装 V1.0.0（104）、V1.1.0（1005）、V1.1.1（1006）、V1.1.2（1007）、V1.2.0（1008）、V1.2.1（1030）、V1.2.2（1033）、V1.2.3（1036）、V1.2.4（1039）或 V1.2.5（1042）：可直接覆盖安装 V1.2.6，不需要卸载。
 2. 如果平板仍是更早的 CI debug 签名包，签名不同，需卸载一次。
 3. 之后所有使用同一把 `.signing/release.jks` 签名、且 versionCode 递增的 APK 都可以直接覆盖安装。
 
@@ -115,7 +115,7 @@ V1.2.5 提供固定签名的 release APK，签名密钥只保存在本机 `.sign
 - 密码：`.signing/keystore.properties`。**务必把整个 `.signing/` 目录备份到安全位置；丢失后无法再覆盖升级。**
 - GitHub Actions 使用 encrypted secrets；当前仓库使用单个 `TELEPROMPT` secret，内容为 `.signing/github-secrets.txt` 整份文件；工作流会自动解析。
 - 也支持拆成四个独立 secret：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
-- 运行 **Android Build & Release** 工作流（手动 `workflow_dispatch` 或 push tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1042，高于已安装的 1039。
+- 运行 **Android Build & Release** 工作流（手动 `workflow_dispatch` 或 push tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1043+，高于已安装的 1042。
 - 只有一个工作流文件 `android.yml`：main push 只跑 debug 测试包；tag 或手动 dispatch 才跑签名 release。tag push 不会再额外重复跑一遍 debug。
 - CI 会检查 APK 存在 `INTERNET`、没有 `RECORD_AUDIO`，并用 `apksigner` 校验签名。
 
@@ -241,7 +241,7 @@ ASR 引擎（Android SpeechRecognizer / 本地模型）
 - **iPad Safari 不支持页面级全屏 API**：进入提词页会铺满当前视口并隐藏页面内容，但 Safari 地址栏仍在。推荐「添加到主屏幕」启动；需要绝对沉浸时配合「引导式访问」。
 - **局域网 `http://` 不是安全上下文**：`navigator.clipboard.readText()` 与 Wake Lock（屏幕常亮）通常不可用。此时「粘贴」会提示长按编辑区粘贴；屏幕常亮可在 iPad 设置中关闭自动锁定，或使用引导式访问。若将页面部署到 HTTPS，这两项能力会自动启用。
 - **Web 版**未注册 Service Worker，因此需要本地/局域网服务器保持运行；**Android APK 无需互联网**，提词和局域网遥控都不依赖外部服务器。
-- **Android V1.2.5** 使用固定 release 签名；从旧 debug 包迁移需卸载一次，之后同签名版本可直接覆盖。APK 声明 `INTERNET`，只用于局域网监听。
+- **Android V1.2.6** 使用固定 release 签名；从旧 debug 包迁移需卸载一次，之后同签名版本可直接覆盖。APK 声明 `INTERNET`，只用于局域网监听。
 - **语音识别仍未启用**：没有语音 UI、没有 `RECORD_AUDIO` 权限；仅预留 `TeleprompterVoice` 接口与对齐函数。
 - 镜像为**左右水平翻转**（文字与底部剩余时间同步翻转，用于提词器分光镜/反射玻璃），不包含上下翻转。
 - 历史记录最多保留 10 条；不提供多稿件库、分类管理与云同步。
