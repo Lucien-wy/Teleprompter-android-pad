@@ -112,15 +112,15 @@ V1.2.0 提供固定签名的 release APK，签名密钥只保存在本机 `.sign
 - 密码：`.signing/keystore.properties`。**务必把整个 `.signing/` 目录备份到安全位置；丢失后无法再覆盖升级。**
 - GitHub Actions 使用 encrypted secrets；当前仓库使用单个 `TELEPROMPT` secret，内容为 `.signing/github-secrets.txt` 整份文件；工作流会自动解析。
 - 也支持拆成四个独立 secret：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
-- 运行 **Build Signed Release APK** 工作流（手动或 tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1008，高于已安装的 1007。
-- 普通 `android.yml` 只构建 debug 测试包，不上传 GitHub Release。
+- 运行 **Android Build & Release** 工作流（手动 `workflow_dispatch` 或 push tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1008，高于已安装的 1007。
+- 只有一个工作流文件 `android.yml`：main push 只跑 debug 测试包；tag 或手动 dispatch 才跑签名 release。tag push 不会再额外重复跑一遍 debug。
 - CI 会检查 APK 存在 `INTERNET`、没有 `RECORD_AUDIO`，并用 `apksigner` 校验签名。
 
 ### 构建
 
-- `android.yml`：push `main` 构建 debug artifact，用于快速测试。
-- `release-signed.yml`：手动 `workflow_dispatch` 或 push tag 触发，读取 secrets，构建固定签名 release 并更新 GitHub Release。
-- 两个工作流都会执行 `scripts/sync-web-assets.sh`，把根目录 Web 资源、`remote/` 遥控页复制到 `android/app/src/main/assets/www/`。
+- `android.yml`：单一工作流。push `main` 构建 debug artifact；push tag 或手动 `workflow_dispatch` 构建固定签名 release 并更新 GitHub Release。
+- 同一工作流会执行 `scripts/sync-web-assets.sh`，把根目录 Web 资源、`remote/` 遥控页复制到 `android/app/src/main/assets/www/`。
+- 不会再因为一次 main + tag 推送出现重复的 debug 运行；main 和 tag 各自对应一个运行。
 - APK 内所有页面与遥控资源均为本地文件，不依赖 CDN。
 
 ### 离线与网络说明
@@ -275,8 +275,7 @@ Pad提词器/
 │   └── sync-web-assets.sh            # 同步 Web + remote 资源到 Android assets
 ├── android/                          # Android WebView 壳工程、遥控服务与预览捕获
 ├── .github/workflows/
-│   ├── android.yml                   # debug 测试包构建
-│   └── release-signed.yml            # 固定签名 release 构建与发布
+│   └── android.yml                   # 单一工作流：debug 构建 / 签名 release 发布
 ├── .gitignore
 ├── start.command                     # Web 版本地启动脚本
 └── README.md
