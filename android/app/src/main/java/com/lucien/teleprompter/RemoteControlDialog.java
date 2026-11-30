@@ -7,6 +7,8 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -32,7 +34,21 @@ public class RemoteControlDialog {
 
     private final Activity activity;
     private final RemoteControlManager manager;
+    private final Handler handler = new Handler(Looper.getMainLooper());
     private AlertDialog dialog;
+
+    private final Runnable connectionCheck = new Runnable() {
+        @Override
+        public void run() {
+            if (dialog == null || !dialog.isShowing()) return;
+            if (manager.isClientActive()) {
+                dialog.dismiss();
+                Toast.makeText(activity, "遥控端已连接", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            handler.postDelayed(this, 500);
+        }
+    };
 
     public RemoteControlDialog(Activity activity, RemoteControlManager manager) {
         this.activity = activity;
@@ -40,6 +56,11 @@ public class RemoteControlDialog {
     }
 
     public void show() {
+        if (manager.isClientActive()) {
+            Toast.makeText(activity, "遥控端已连接", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         List<String> urls = manager.getUrls();
         String primaryUrl = urls.isEmpty() ? null : urls.get(0);
 
@@ -145,8 +166,12 @@ public class RemoteControlDialog {
             .setView(scroll)
             .setCancelable(true)
             .create();
-        dialog.setOnDismissListener(d -> manager.restoreFullscreen());
+        dialog.setOnDismissListener(d -> {
+            handler.removeCallbacks(connectionCheck);
+            manager.restoreFullscreen();
+        });
         dialog.show();
+        handler.postDelayed(connectionCheck, 500);
     }
 
     private LinearLayout.LayoutParams matchWrap() {
