@@ -70,10 +70,12 @@ jobs:
       - name: Sync web assets
         run: bash scripts/sync-web-assets.sh
 
+      - name: Compute version code
+        run: echo "VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
       - name: Build signed release APK
         working-directory: android
         env:
-          VERSION_CODE: ${{ 100 + github.run_number }}
           VERSION_NAME: "1.0.0"
         run: /tmp/gradle-8.11.1/bin/gradle --no-daemon assembleRelease
 
