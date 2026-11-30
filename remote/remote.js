@@ -10,6 +10,7 @@
     connDot: document.getElementById('connDot'),
     connText: document.getElementById('connText'),
     fullscreenBtn: document.getElementById('fullscreenBtn'),
+    immersiveExit: document.getElementById('immersiveExit'),
     previewWrap: document.getElementById('previewWrap'),
     previewStage: document.getElementById('previewStage'),
     previewText: document.getElementById('previewText'),
@@ -96,9 +97,35 @@
   function roundStep(n, step) { return Math.round(n / step) * step; }
   function isPin(pin) { return /^\d{6}$/.test(pin); }
 
+  var UA = navigator.userAgent || '';
+  var FORCE_COMPAT = false;
+  try {
+    FORCE_COMPAT = new URLSearchParams(location.search).get('compat') === '1';
+  } catch (e) {}
+  // Android WebView（Via/Mark.via 等）的系统全屏会走视频播放器 UI：
+  // 强制横屏、亮度/音量手势、锁定/旋转/小窗按钮。这类浏览器改用页面内沉浸。
+  var COMPAT_FULLSCREEN = FORCE_COMPAT ||
+    /; wv\)/i.test(UA) || /Version\/4\.0/i.test(UA);
+
   var wakeLock = null;
   var wakeWarned = false;
   var firstGestureDone = false;
+
+  function isImmersive() {
+    return document.documentElement.classList.contains('is-immersive');
+  }
+
+  function updateImmersiveExit() {
+    if (els.immersiveExit) els.immersiveExit.hidden = !isImmersive();
+  }
+
+  function toggleImmersive() {
+    var on = !isImmersive();
+    document.documentElement.classList.toggle('is-immersive', on);
+    updateImmersiveExit();
+    updateFullscreenButton();
+    invalidatePreviewMetrics();
+  }
 
   function stripVideos() {
     var videos = document.querySelectorAll('video');
@@ -147,20 +174,28 @@
   }
 
   function updateFullscreenButton() {
-    if (!els.fullscreenBtn) return;
-    var supported = !!(document.documentElement.requestFullscreen ||
-      document.documentElement.webkitRequestFullscreen);
-    els.fullscreenBtn.hidden = !supported;
-    if (!supported) return;
-    var active = !!fullscreenElement();
-    els.fullscreenBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
-    els.fullscreenBtn.textContent = active ? '⤡' : '⛶';
-    els.fullscreenBtn.setAttribute('aria-label', active ? '退出全屏' : '进入全屏');
-    els.fullscreenBtn.title = active ? '退出全屏' : '进入全屏';
+    var supported = COMPAT_FULLSCREEN ||
+      !!(document.documentElement.requestFullscreen ||
+        document.documentElement.webkitRequestFullscreen);
+    if (els.fullscreenBtn) {
+      els.fullscreenBtn.hidden = !supported;
+      if (supported) {
+        var active = COMPAT_FULLSCREEN ? isImmersive() : !!fullscreenElement();
+        els.fullscreenBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        els.fullscreenBtn.textContent = active ? '⤡' : '⛶';
+        els.fullscreenBtn.setAttribute('aria-label', active ? '退出全屏' : '进入全屏');
+        els.fullscreenBtn.title = active ? '退出全屏' : '进入全屏';
+      }
+    }
+    updateImmersiveExit();
   }
 
   function toggleFullscreen() {
     stripVideos();
+    if (COMPAT_FULLSCREEN) {
+      toggleImmersive();
+      return;
+    }
     var p;
     if (fullscreenElement()) {
       p = fullscreenExit();
@@ -174,6 +209,7 @@
   }
 
   function tryAutoFullscreen() {
+    if (COMPAT_FULLSCREEN) return;
     if (fullscreenElement()) return;
     stripVideos();
     var p = fullscreenRequest();
@@ -936,6 +972,11 @@
         toggleFullscreen();
       });
     }
+    if (els.immersiveExit) {
+      els.immersiveExit.addEventListener('click', function () {
+        toggleImmersive();
+      });
+    }
     document.addEventListener('pointerdown', onFirstUserGesture,
       { capture: true, once: true });
     document.addEventListener('keydown', onFirstUserGesture, { once: true });
@@ -1009,6 +1050,7 @@
     initSliders();
     updateConnUI();
     updateFullscreenButton();
+    updateImmersiveExit();
     render();
     if (isPin(pin)) {
       connectWithPin(pin);
