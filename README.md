@@ -90,9 +90,9 @@ V1.1.1 提供固定签名的 release APK，签名密钥只保存在本机 `.sign
 
 - 仓库：<https://github.com/Lucien-wy/Teleprompter-android-pad>
 - **本地 APK**：[dist/teleprompter-v1.1.1-release.apk](dist/teleprompter-v1.1.1-release.apk)
-- 本地 APK SHA-256：`11454777afd8709b30ba40b066ccd0807a81fbe63a4e88e9fa7025f044b382ae`
+- 本地 APK SHA-256：`dab6848dcfde16723ceeced71aca266ed7baa19733755297e63f288800e9f037`
 - 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
-- 包名/版本：`com.lucien.teleprompter` / 本地 versionCode 106 / versionName 1.1.1
+- 包名/版本：`com.lucien.teleprompter` / versionCode 1006 / versionName 1.1.1
 - 权限：`android.permission.INTERNET`（仅本地监听）；无 `RECORD_AUDIO`、定位、存储权限
 - GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.1.1>（签名工作流运行后创建/更新）
 
@@ -108,7 +108,7 @@ V1.1.1 提供固定签名的 release APK，签名密钥只保存在本机 `.sign
 - 密码：`.signing/keystore.properties`。**务必把整个 `.signing/` 目录备份到安全位置；丢失后无法再覆盖升级。**
 - GitHub Actions 使用 encrypted secrets；当前仓库使用单个 `TELEPROMPT` secret，内容为 `.signing/github-secrets.txt` 整份文件；工作流会自动解析。
 - 也支持拆成四个独立 secret：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
-- 运行 **Build Signed Release APK** 工作流（手动或 tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1006+，高于已安装的 1005。
+- 运行 **Build Signed Release APK** 工作流（手动或 tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1006，高于已安装的 1005。
 - 普通 `android.yml` 只构建 debug 测试包，不上传 GitHub Release。
 - CI 会检查 APK 存在 `INTERNET`、没有 `RECORD_AUDIO`，并用 `apksigner` 校验签名。
 
