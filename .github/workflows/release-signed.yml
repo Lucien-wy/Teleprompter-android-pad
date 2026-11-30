@@ -56,15 +56,28 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          TELEPROMPT_SECRET: ${{ secrets.TELEPROMPT }}
         run: |
           set -e
+          # 兼容把 .signing/github-secrets.txt 整份内容放进一个名为 TELEPROMPT 的 secret。
+          if [ -n "$TELEPROMPT_SECRET" ]; then
+            echo "::notice::检测到 TELEPROMPT 单 secret，从整份配置中解析签名字段"
+            field() {
+              printf '%s\n' "$TELEPROMPT_SECRET" | tr -d '\r' | \
+                awk -v k="$1" 'index($0, k "=") == 1 { sub("^" k "=", ""); print; exit }'
+            }
+            if [ -z "$KEYSTORE_BASE64" ]; then KEYSTORE_BASE64="$(field ANDROID_KEYSTORE_BASE64)"; fi
+            if [ -z "$KEYSTORE_PASSWORD" ]; then KEYSTORE_PASSWORD="$(field ANDROID_KEYSTORE_PASSWORD)"; fi
+            if [ -z "$KEY_ALIAS" ]; then KEY_ALIAS="$(field ANDROID_KEY_ALIAS)"; fi
+            if [ -z "$KEY_PASSWORD" ]; then KEY_PASSWORD="$(field ANDROID_KEY_PASSWORD)"; fi
+          fi
           MISSING=""
           if [ -z "$KEYSTORE_BASE64" ]; then MISSING="$MISSING ANDROID_KEYSTORE_BASE64"; fi
           if [ -z "$KEYSTORE_PASSWORD" ]; then MISSING="$MISSING ANDROID_KEYSTORE_PASSWORD"; fi
           if [ -z "$KEY_ALIAS" ]; then MISSING="$MISSING ANDROID_KEY_ALIAS"; fi
           if [ -z "$KEY_PASSWORD" ]; then MISSING="$MISSING ANDROID_KEY_PASSWORD"; fi
           if [ -n "$MISSING" ]; then
-            echo "::error title=签名 secrets 缺失::缺少:$MISSING。请添加到 Settings -> Secrets and variables -> Actions。"
+            echo "::error title=签名 secrets 缺失::缺少:$MISSING。请新增四个仓库级 secret，或把 github-secrets.txt 整份内容放进 TELEPROMPT。"
             exit 1
           fi
           trim() { printf '%s' "$1" | tr -d ' \t\r\n'; }
