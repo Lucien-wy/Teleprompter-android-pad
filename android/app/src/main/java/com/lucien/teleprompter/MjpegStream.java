@@ -12,7 +12,7 @@ import java.nio.charset.StandardCharsets;
  */
 public class MjpegStream extends InputStream {
 
-    private static final long FRAME_INTERVAL_MS = 33L;
+    private static final long FALLBACK_INTERVAL_MS = 400L;
     private static final int PIPE_BUFFER = 1024 * 1024;
 
     private final PipedInputStream input;
@@ -36,6 +36,8 @@ public class MjpegStream extends InputStream {
                     sleep(200);
                     continue;
                 }
+                long interval = manager.getPreviewFrameIntervalMs();
+                if (!(interval > 0)) interval = FALLBACK_INTERVAL_MS;
                 long frameStart = System.currentTimeMillis();
                 byte[] jpeg = manager.capturePreview();
                 if (jpeg != null && jpeg.length > 0) {
@@ -48,7 +50,7 @@ public class MjpegStream extends InputStream {
                     output.flush();
                 }
                 long elapsed = System.currentTimeMillis() - frameStart;
-                sleep(Math.max(0, FRAME_INTERVAL_MS - elapsed));
+                sleep(Math.max(0, interval - elapsed));
             }
         } catch (Exception ignored) {
             // 客户端断开、Activity 退出或流被关闭时结束。

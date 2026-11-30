@@ -23,16 +23,12 @@
     restartBtn: document.getElementById('restartBtn'),
     mirrorBtn: document.getElementById('mirrorBtn'),
     cpmValue: document.getElementById('cpmValue'),
-    cpmRange: document.getElementById('cpmRange'),
     cpmDown: document.getElementById('cpmDown'),
     cpmUp: document.getElementById('cpmUp'),
     fontValue: document.getElementById('fontValue'),
-    fontRange: document.getElementById('fontRange'),
     fontDown: document.getElementById('fontDown'),
     fontUp: document.getElementById('fontUp'),
-    lineHeightRange: document.getElementById('lineHeightRange'),
     lineHeightValue: document.getElementById('lineHeightValue'),
-    marginRange: document.getElementById('marginRange'),
     marginValue: document.getElementById('marginValue'),
     pinOverlay: document.getElementById('pinOverlay'),
     pinForm: document.getElementById('pinForm'),
@@ -65,19 +61,144 @@
     previewBusy: false,
     previewTimeout: null,
     sendTimers: {},
-    dragging: {},
     seeking: false,
     seekPointer: null,
     seekStartY: 0,
     seekStartProgress: 0,
     seekTimer: null,
+    lastSeekSent: 0,
     toastTimer: null,
     stopped: false
   };
 
+  var sliders = {};
+
   function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
   function roundStep(n, step) { return Math.round(n / step) * step; }
   function isPin(pin) { return /^\d{6}$/.test(pin); }
+
+  var SLIDER_PAD = 13;
+
+  function createSlider(id, options) {
+    var root = document.getElementById(id);
+    if (!root) return null;
+    var thumb = root.querySelector('.slider-thumb');
+    var fill = root.querySelector('.slider-fill');
+    if (!thumb || !fill) return null;
+
+    var s = {
+      min: options.min,
+      max: options.max,
+      step: options.step,
+      value: options.value,
+      dragging: false,
+      disabled: false,
+      startX: 0,
+      startValue: options.value,
+      pointerId: null,
+      onInput: options.onInput,
+      onChange: options.onChange
+    };
+
+    function normalize(value) {
+      var n = Number(value);
+      if (!isFinite(n)) n = s.value;
+      n = Math.round(n / s.step) * s.step;
+      return clamp(n, s.min, s.max);
+    }
+
+    function paint() {
+      var width = root.clientWidth || 0;
+      if (!(width > 0)) return;
+      var usable = Math.max(1, width - SLIDER_PAD * 2);
+      var ratio = (s.value - s.min) / (s.max - s.min);
+      var left = SLIDER_PAD + ratio * usable;
+      thumb.style.left = left + 'px';
+      fill.style.width = Math.max(0, left - SLIDER_PAD) + 'px';
+      root.setAttribute('aria-valuenow', String(s.value));
+      if (options.format) root.setAttribute('aria-valuetext', options.format(s.value));
+    }
+
+    s.paint = paint;
+    s.isDragging = function () { return s.dragging; };
+    s.setValue = function (value) {
+      if (s.dragging) return;
+      s.value = normalize(value);
+      paint();
+    };
+    s.setDisabled = function (disabled) {
+      s.disabled = !!disabled;
+      root.setAttribute('aria-disabled', s.disabled ? 'true' : 'false');
+      thumb.disabled = s.disabled;
+      if (s.disabled) {
+        s.dragging = false;
+        s.pointerId = null;
+        root.classList.remove('is-dragging');
+      }
+    };
+
+    function valueFromX(clientX) {
+      var width = root.clientWidth || 0;
+      var usable = Math.max(1, width - SLIDER_PAD * 2);
+      var dx = clientX - s.startX;
+      return normalize(s.startValue + (dx / usable) * (s.max - s.min));
+    }
+
+    thumb.addEventListener('pointerdown', function (event) {
+      if (s.disabled) return;
+      event.preventDefault();
+      event.stopPropagation();
+      s.dragging = true;
+      s.pointerId = event.pointerId;
+      s.startX = event.clientX;
+      s.startValue = s.value;
+      root.classList.add('is-dragging');
+      try { thumb.setPointerCapture(event.pointerId); } catch (e) {}
+    });
+
+    thumb.addEventListener('pointermove', function (event) {
+      if (!s.dragging || event.pointerId !== s.pointerId) return;
+      event.preventDefault();
+      var next = valueFromX(event.clientX);
+      if (next === s.value) return;
+      s.value = next;
+      paint();
+      if (s.onInput) s.onInput(s.value);
+    });
+
+    function finish(event) {
+      if (!s.dragging || (event && event.pointerId !== s.pointerId)) return;
+      s.dragging = false;
+      s.pointerId = null;
+      root.classList.remove('is-dragging');
+      try { thumb.releasePointerCapture(event ? event.pointerId : 0); } catch (e) {}
+      if (s.onChange) s.onChange(s.value);
+    }
+
+    thumb.addEventListener('pointerup', finish);
+    thumb.addEventListener('pointercancel', finish);
+
+    root.addEventListener('keydown', function (event) {
+      if (s.disabled) return;
+      var next = s.value;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowUp') next += s.step;
+      else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') next -= s.step;
+      else if (event.key === 'Home') next = s.min;
+      else if (event.key === 'End') next = s.max;
+      else return;
+      event.preventDefault();
+      next = normalize(next);
+      if (next === s.value) return;
+      s.value = next;
+      paint();
+      if (s.onInput) s.onInput(s.value);
+      if (s.onChange) s.onChange(s.value);
+    });
+
+    window.addEventListener('resize', paint);
+    paint();
+    return s;
+  }
 
   function showToast(message) {
     els.toast.textContent = message;
@@ -201,20 +322,20 @@
     else label = '已暂停';
     els.stateLabel.textContent = label;
 
-    if (!state.dragging.cpm) {
-      els.cpmRange.value = String(state.cpm);
+    if (sliders.cpm && !sliders.cpm.isDragging()) {
+      sliders.cpm.setValue(state.cpm);
       els.cpmValue.textContent = state.cpm + ' 字/分';
     }
-    if (!state.dragging.font) {
-      els.fontRange.value = String(state.fontSize);
+    if (sliders.font && !sliders.font.isDragging()) {
+      sliders.font.setValue(state.fontSize);
       els.fontValue.textContent = state.fontSize + ' px';
     }
-    if (!state.dragging.line) {
-      els.lineHeightRange.value = String(state.lineHeight);
+    if (sliders.line && !sliders.line.isDragging()) {
+      sliders.line.setValue(state.lineHeight);
       els.lineHeightValue.textContent = state.lineHeight.toFixed(1);
     }
-    if (!state.dragging.margin) {
-      els.marginRange.value = String(state.sideMargin);
+    if (sliders.margin && !sliders.margin.isDragging()) {
+      sliders.margin.setValue(state.sideMargin);
       els.marginValue.textContent = state.sideMargin + '%';
     }
     els.mirrorBtn.setAttribute('aria-pressed', state.mirror ? 'true' : 'false');
@@ -241,8 +362,8 @@
       els.fontDown, els.fontUp].forEach(function (btn) {
       if (btn) btn.disabled = !enabled;
     });
-    [els.cpmRange, els.fontRange, els.lineHeightRange, els.marginRange].forEach(function (input) {
-      if (input) input.disabled = !enabled;
+    ['cpm', 'font', 'line', 'margin'].forEach(function (key) {
+      if (sliders[key]) sliders[key].setDisabled(!enabled);
     });
     if (!state.connected) {
       updateConnUI();
@@ -400,26 +521,26 @@
 
   function setLocalCpm(value) {
     state.cpm = clamp(roundStep(Number(value), 10), 80, 600);
-    els.cpmRange.value = String(state.cpm);
     els.cpmValue.textContent = state.cpm + ' 字/分';
+    if (sliders.cpm && !sliders.cpm.isDragging()) sliders.cpm.setValue(state.cpm);
   }
 
   function setLocalFont(value) {
     state.fontSize = clamp(Math.round(Number(value)), 100, 300);
-    els.fontRange.value = String(state.fontSize);
     els.fontValue.textContent = state.fontSize + ' px';
+    if (sliders.font && !sliders.font.isDragging()) sliders.font.setValue(state.fontSize);
   }
 
   function setLocalLine(value) {
     state.lineHeight = clamp(Math.round(Number(value) * 10) / 10, 1, 2);
-    els.lineHeightRange.value = String(state.lineHeight);
     els.lineHeightValue.textContent = state.lineHeight.toFixed(1);
+    if (sliders.line && !sliders.line.isDragging()) sliders.line.setValue(state.lineHeight);
   }
 
   function setLocalMargin(value) {
     state.sideMargin = clamp(Math.round(Number(value)), 0, 20);
-    els.marginRange.value = String(state.sideMargin);
     els.marginValue.textContent = state.sideMargin + '%';
+    if (sliders.margin && !sliders.margin.isDragging()) sliders.margin.setValue(state.sideMargin);
   }
 
   function connectWithPin(pin) {
@@ -474,15 +595,32 @@
     if (event.cancelable) event.preventDefault();
   }
 
+  function sendSeekThrottled() {
+    var now = Date.now();
+    var elapsed = now - state.lastSeekSent;
+    if (elapsed >= 50) {
+      state.lastSeekSent = now;
+      clearTimeout(state.seekTimer);
+      state.seekTimer = null;
+      sendCommand('seekRatio', state.progress);
+      return;
+    }
+    if (!state.seekTimer) {
+      state.seekTimer = setTimeout(function () {
+        state.seekTimer = null;
+        state.lastSeekSent = Date.now();
+        sendCommand('seekRatio', state.progress);
+      }, 50 - elapsed);
+    }
+  }
+
   function moveSeek(event) {
     if (!state.seeking || event.pointerId !== state.seekPointer) return;
     if (event.cancelable) event.preventDefault();
     state.progress = seekRatioFromPointer(event.clientY);
     renderProgress();
-    clearTimeout(state.seekTimer);
-    state.seekTimer = setTimeout(function () {
-      sendCommand('seekRatio', state.progress);
-    }, 80);
+    // 前导 + 尾随节流：连续拖动时每 50ms 至少发一次，而不是等手指停下。
+    sendSeekThrottled();
   }
 
   function endSeek(event, send) {
@@ -492,6 +630,8 @@
     state.seeking = false;
     state.seekPointer = null;
     clearTimeout(state.seekTimer);
+    state.seekTimer = null;
+    state.lastSeekSent = Date.now();
     els.previewWrap.classList.remove('is-seeking');
     try { els.previewWrap.releasePointerCapture(event ? event.pointerId : 0); } catch (e) {}
     if (send !== false) sendCommand('seekRatio', state.progress);
@@ -522,87 +662,26 @@
       sendCommand('setMirror', state.mirror);
     });
 
-    els.cpmRange.addEventListener('pointerdown', function () { state.dragging.cpm = true; });
-    els.cpmRange.addEventListener('input', function () {
-      var value = clamp(roundStep(Number(els.cpmRange.value), 10), 80, 600);
-      setLocalCpm(value);
-      debounceSend('cpm', 'setCpm', value, 90);
-    });
-    els.cpmRange.addEventListener('change', function () {
-      state.dragging.cpm = false;
-      var value = clamp(roundStep(Number(els.cpmRange.value), 10), 80, 600);
-      setLocalCpm(value);
-      sendCommand('setCpm', value);
-    });
     els.cpmDown.addEventListener('click', function () {
-      state.dragging.cpm = false;
       var value = clamp(state.cpm - 10, 80, 600);
       setLocalCpm(value);
       sendCommand('setCpm', value);
     });
     els.cpmUp.addEventListener('click', function () {
-      state.dragging.cpm = false;
       var value = clamp(state.cpm + 10, 80, 600);
       setLocalCpm(value);
       sendCommand('setCpm', value);
     });
 
-    els.fontRange.addEventListener('pointerdown', function () { state.dragging.font = true; });
-    els.fontRange.addEventListener('input', function () {
-      var value = clamp(Math.round(Number(els.fontRange.value)), 100, 300);
-      setLocalFont(value);
-      debounceSend('font', 'setFontSize', value, 90);
-    });
-    els.fontRange.addEventListener('change', function () {
-      state.dragging.font = false;
-      var value = clamp(Math.round(Number(els.fontRange.value)), 100, 300);
-      setLocalFont(value);
-      sendCommand('setFontSize', value);
-    });
     els.fontDown.addEventListener('click', function () {
-      state.dragging.font = false;
       var value = clamp(state.fontSize - 4, 100, 300);
       setLocalFont(value);
       sendCommand('setFontSize', value);
     });
     els.fontUp.addEventListener('click', function () {
-      state.dragging.font = false;
       var value = clamp(state.fontSize + 4, 100, 300);
       setLocalFont(value);
       sendCommand('setFontSize', value);
-    });
-
-    els.lineHeightRange.addEventListener('pointerdown', function () { state.dragging.line = true; });
-    els.lineHeightRange.addEventListener('input', function () {
-      var value = Math.round(Number(els.lineHeightRange.value) * 10) / 10;
-      setLocalLine(value);
-      debounceSend('line', 'setLineHeight', value, 90);
-    });
-    els.lineHeightRange.addEventListener('change', function () {
-      state.dragging.line = false;
-      var value = Math.round(Number(els.lineHeightRange.value) * 10) / 10;
-      setLocalLine(value);
-      sendCommand('setLineHeight', value);
-    });
-
-    els.marginRange.addEventListener('pointerdown', function () { state.dragging.margin = true; });
-    els.marginRange.addEventListener('input', function () {
-      var value = Math.round(Number(els.marginRange.value));
-      setLocalMargin(value);
-      debounceSend('margin', 'setSideMargin', value, 90);
-    });
-    els.marginRange.addEventListener('change', function () {
-      state.dragging.margin = false;
-      var value = Math.round(Number(els.marginRange.value));
-      setLocalMargin(value);
-      sendCommand('setSideMargin', value);
-    });
-
-    window.addEventListener('pointerup', function () {
-      state.dragging = {};
-    });
-    window.addEventListener('pointercancel', function () {
-      state.dragging = {};
     });
 
     els.previewWrap.addEventListener('pointerdown', beginSeek);
@@ -622,6 +701,42 @@
     });
   }
 
+  function initSliders() {
+    sliders.cpm = createSlider('cpmSlider', {
+      min: 80, max: 600, step: 10, value: state.cpm,
+      format: function (v) { return v + ' 字/分'; },
+      onInput: function (v) { setLocalCpm(v); debounceSend('cpm', 'setCpm', v, 90); },
+      onChange: function (v) { setLocalCpm(v); sendCommand('setCpm', v); }
+    });
+    sliders.font = createSlider('fontSlider', {
+      min: 100, max: 300, step: 1, value: state.fontSize,
+      format: function (v) { return v + ' px'; },
+      onInput: function (v) { setLocalFont(v); debounceSend('font', 'setFontSize', v, 90); },
+      onChange: function (v) { setLocalFont(v); sendCommand('setFontSize', v); }
+    });
+    sliders.line = createSlider('lineSlider', {
+      min: 1, max: 2, step: 0.1, value: state.lineHeight,
+      format: function (v) { return v.toFixed(1); },
+      onInput: function (v) { setLocalLine(v); debounceSend('line', 'setLineHeight', v, 90); },
+      onChange: function (v) { setLocalLine(v); sendCommand('setLineHeight', v); }
+    });
+    sliders.margin = createSlider('marginSlider', {
+      min: 0, max: 20, step: 1, value: state.sideMargin,
+      format: function (v) { return v + '%'; },
+      onInput: function (v) { setLocalMargin(v); debounceSend('margin', 'setSideMargin', v, 90); },
+      onChange: function (v) { setLocalMargin(v); sendCommand('setSideMargin', v); }
+    });
+
+    var advanced = document.querySelector('details.advanced');
+    if (advanced) {
+      advanced.addEventListener('toggle', function () {
+        if (!advanced.open) return;
+        if (sliders.line) sliders.line.paint();
+        if (sliders.margin) sliders.margin.paint();
+      });
+    }
+  }
+
   function init() {
     var params = new URLSearchParams(location.search);
     var pin = params.get('pin') || '';
@@ -629,6 +744,7 @@
       try { pin = sessionStorage.getItem(PIN_KEY) || ''; } catch (e) { pin = ''; }
     }
     bind();
+    initSliders();
     updateConnUI();
     render();
     if (isPin(pin)) {

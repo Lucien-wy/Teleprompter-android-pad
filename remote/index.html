@@ -20,6 +20,7 @@
     </header>
 
     <main class="content">
+      <div class="stage-column">
       <section class="preview-card">
         <div id="previewWrap" class="preview-wrap">
           <img id="previewImg" alt="平板提词画面预览" draggable="false" hidden>
@@ -48,7 +49,9 @@
         <strong>平板还未开始提词</strong>
         <span>请在平板上点「开始提词」，这里会自动切换为控制状态。</span>
       </section>
+      </div>
 
+      <div class="control-column">
       <section id="controls" class="control-grid" aria-disabled="true">
         <button id="playBtn" class="btn btn-play" type="button">▶ 开始</button>
         <button id="restartBtn" class="btn btn-ghost" type="button">↺ 重来</button>
@@ -62,7 +65,10 @@
         </div>
         <div class="stepper">
           <button id="cpmDown" class="btn btn-step" type="button" aria-label="减慢速度">−</button>
-          <input id="cpmRange" class="range" type="range" min="80" max="600" step="10" value="280" aria-label="滚动速度">
+          <div id="cpmSlider" class="slider" role="slider" tabindex="0" aria-label="滚动速度" aria-valuemin="80" aria-valuemax="600" aria-valuenow="280">
+            <div class="slider-rail"><div class="slider-fill"></div></div>
+            <button class="slider-thumb" type="button" tabindex="-1" aria-label="按住拖动调整速度"></button>
+          </div>
           <button id="cpmUp" class="btn btn-step" type="button" aria-label="加快速度">＋</button>
         </div>
         <p class="hint">调整后，平板剩余时间会同步更新。</p>
@@ -75,7 +81,10 @@
         </div>
         <div class="stepper">
           <button id="fontDown" class="btn btn-step" type="button" aria-label="减小字号">A−</button>
-          <input id="fontRange" class="range" type="range" min="100" max="300" step="1" value="100" aria-label="字号">
+          <div id="fontSlider" class="slider" role="slider" tabindex="0" aria-label="字号" aria-valuemin="100" aria-valuemax="300" aria-valuenow="100">
+            <div class="slider-rail"><div class="slider-fill"></div></div>
+            <button class="slider-thumb" type="button" tabindex="-1" aria-label="按住拖动调整字号"></button>
+          </div>
           <button id="fontUp" class="btn btn-step" type="button" aria-label="增大字号">A＋</button>
         </div>
       </section>
@@ -83,18 +92,25 @@
       <details class="card advanced">
         <summary>更多排版</summary>
         <div class="adv-row">
-          <label for="lineHeightRange">行距</label>
-          <input id="lineHeightRange" class="range" type="range" min="1" max="2" step="0.1" value="1.6" aria-label="行距">
+          <label>行距</label>
+          <div id="lineSlider" class="slider" role="slider" tabindex="0" aria-label="行距" aria-valuemin="1" aria-valuemax="2" aria-valuenow="1.6">
+            <div class="slider-rail"><div class="slider-fill"></div></div>
+            <button class="slider-thumb" type="button" tabindex="-1" aria-label="按住拖动调整行距"></button>
+          </div>
           <output id="lineHeightValue" class="value">1.6</output>
         </div>
         <div class="adv-row">
-          <label for="marginRange">边距</label>
-          <input id="marginRange" class="range" type="range" min="0" max="20" step="1" value="5" aria-label="两侧边距">
+          <label>边距</label>
+          <div id="marginSlider" class="slider" role="slider" tabindex="0" aria-label="两侧边距" aria-valuemin="0" aria-valuemax="20" aria-valuenow="5">
+            <div class="slider-rail"><div class="slider-fill"></div></div>
+            <button class="slider-thumb" type="button" tabindex="-1" aria-label="按住拖动调整边距"></button>
+          </div>
           <output id="marginValue" class="value">5%</output>
         </div>
       </details>
 
       <p class="footnote">手机与平板需在同一 Wi-Fi / 热点；控制数据只在局域网内传输，不经过互联网。</p>
+      </div>
     </main>
   </div>
 

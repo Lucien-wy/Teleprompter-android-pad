@@ -57,6 +57,7 @@ public class RemoteControlManager {
     private int failedPinAttempts;
     private long lockoutUntil;
     private volatile long lastClientSeen;
+    private volatile long lastCommandAt;
 
     public RemoteControlManager(Activity activity, WebView webView) {
         this.activity = activity;
@@ -159,6 +160,18 @@ public class RemoteControlManager {
         return enabled;
     }
 
+    /** 播放中 30fps；暂停/静态时降到约 2.5fps；命令后短暂恢复 30fps。 */
+    public long getPreviewFrameIntervalMs() {
+        boolean playing = false;
+        try {
+            playing = new JSONObject(stateJson.get()).optBoolean("playing", false);
+        } catch (Exception ignored) {}
+        if (playing || System.currentTimeMillis() - lastCommandAt < 1500L) {
+            return 33L;
+        }
+        return 400L;
+    }
+
     /** 手机端是否在最近几秒内成功请求过状态/预览。 */
     public synchronized boolean isClientActive() {
         return enabled
@@ -232,6 +245,7 @@ public class RemoteControlManager {
         }
 
         if (webView == null) return false;
+        lastCommandAt = System.currentTimeMillis();
         final String payload = normalized.toString();
         webView.post(() -> {
             try {
