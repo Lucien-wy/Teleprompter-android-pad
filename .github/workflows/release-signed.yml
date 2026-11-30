@@ -58,11 +58,33 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -e
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "缺少签名 secrets，请配置 ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS / ANDROID_KEY_PASSWORD"
+          MISSING=""
+          if [ -z "$KEYSTORE_BASE64" ]; then MISSING="$MISSING ANDROID_KEYSTORE_BASE64"; fi
+          if [ -z "$KEYSTORE_PASSWORD" ]; then MISSING="$MISSING ANDROID_KEYSTORE_PASSWORD"; fi
+          if [ -z "$KEY_ALIAS" ]; then MISSING="$MISSING ANDROID_KEY_ALIAS"; fi
+          if [ -z "$KEY_PASSWORD" ]; then MISSING="$MISSING ANDROID_KEY_PASSWORD"; fi
+          if [ -n "$MISSING" ]; then
+            echo "::error title=签名 secrets 缺失::缺少:$MISSING。请添加到 Settings -> Secrets and variables -> Actions。"
             exit 1
           fi
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          trim() { printf '%s' "$1" | tr -d ' \t\r\n'; }
+          KEYSTORE_BASE64="$(trim "$KEYSTORE_BASE64")"
+          KEYSTORE_BASE64="${KEYSTORE_BASE64#ANDROID_KEYSTORE_BASE64=}"
+          KEYSTORE_PASSWORD="$(trim "$KEYSTORE_PASSWORD")"
+          KEYSTORE_PASSWORD="${KEYSTORE_PASSWORD#ANDROID_KEYSTORE_PASSWORD=}"
+          KEY_ALIAS="$(trim "$KEY_ALIAS")"
+          KEY_ALIAS="${KEY_ALIAS#ANDROID_KEY_ALIAS=}"
+          KEY_PASSWORD="$(trim "$KEY_PASSWORD")"
+          KEY_PASSWORD="${KEY_PASSWORD#ANDROID_KEY_PASSWORD=}"
+          if ! printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks" 2>/tmp/base64.err; then
+            echo "::error title=keystore base64 解码失败::请只复制 github-secrets.txt 中 ANDROID_KEYSTORE_BASE64= 后面的单行内容。"
+            cat /tmp/base64.err || true
+            exit 1
+          fi
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error title=keystore 校验失败::请确认 base64、密码、alias 来自同一份 .signing/release.jks。"
+            exit 1
+          fi
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$RUNNER_TEMP/release.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/keystore.properties
           chmod 600 "$RUNNER_TEMP/release.jks" android/keystore.properties
