@@ -672,8 +672,7 @@
       } catch (e) {}
     }
 
-    var supported = window.isSecureContext &&
-      navigator.clipboard &&
+    var supported = navigator.clipboard &&
       typeof navigator.clipboard.readText === 'function';
 
     if (!supported) {
@@ -1252,6 +1251,10 @@
 
     requestFullscreenSafe();
     requestWakeLock();
+    if (window.TeleprompterOrientation &&
+        typeof window.TeleprompterOrientation.setStageOrientation === 'function') {
+      try { window.TeleprompterOrientation.setStageOrientation(true); } catch (e) {}
+    }
 
     requestAnimationFrame(function () {
       if (state.view !== 'stage') return;
@@ -1283,6 +1286,10 @@
 
     exitFullscreenSafe();
     releaseWakeLock();
+    if (window.TeleprompterOrientation &&
+        typeof window.TeleprompterOrientation.setStageOrientation === 'function') {
+      try { window.TeleprompterOrientation.setStageOrientation(false); } catch (e) {}
+    }
     closeColorPanel();
 
     els.stageView.hidden = true;
@@ -1574,6 +1581,10 @@
 
   function showControls() {
     state.controlsHidden = false;
+    if (els.controls) {
+      els.controls.style.transition = '';
+      els.controls.style.transform = '';
+    }
     els.stageView.classList.remove('is-controls-hidden');
     els.stageView.classList.remove('is-remote-hidden');
     els.showControlsBtn.hidden = true;
@@ -1877,25 +1888,44 @@
 
     if (els.controlsGrip) {
       var gripStartY = null;
+      var gripDy = 0;
       els.controlsGrip.addEventListener('pointerdown', function (e) {
         gripStartY = e.clientY;
+        gripDy = 0;
+        els.controls.style.transition = 'none';
         try { els.controlsGrip.setPointerCapture(e.pointerId); } catch (err) {}
         e.stopPropagation();
+        e.preventDefault();
       });
       els.controlsGrip.addEventListener('pointermove', function (e) {
         if (gripStartY === null) return;
-        if (e.clientY - gripStartY > 34) {
-          gripStartY = null;
-          hideControls();
-        }
+        gripDy = Math.max(0, e.clientY - gripStartY);
+        els.controls.style.transform = 'translateY(' + gripDy + 'px)';
         e.stopPropagation();
+        e.preventDefault();
       });
-      els.controlsGrip.addEventListener('pointerup', function (e) {
+      function finishGrip() {
+        if (gripStartY === null) return;
         gripStartY = null;
+        els.controls.style.transition = 'transform 0.18s ease';
+        if (gripDy > 56) {
+          els.controls.style.transform = 'translateY(120%)';
+          setTimeout(function () {
+            hideControls();
+            els.controls.style.transition = '';
+            els.controls.style.transform = '';
+          }, 170);
+        } else {
+          els.controls.style.transform = '';
+          setTimeout(function () { els.controls.style.transition = ''; }, 190);
+        }
+      }
+      els.controlsGrip.addEventListener('pointerup', function (e) {
+        finishGrip();
         e.stopPropagation();
       });
       els.controlsGrip.addEventListener('pointercancel', function () {
-        gripStartY = null;
+        finishGrip();
       });
     }
 

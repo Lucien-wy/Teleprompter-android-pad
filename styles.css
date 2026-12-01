@@ -1521,3 +1521,138 @@ body {
 .btn-remote-scan { background: #eddfc8; }
 .ctrl-group .btn-stepper { min-width: 25px; width: 25px; }
 .ctrl-buttons .btn-icon { font-size: 11px; }
+
+/* ==================== V1.5.2 主界面修正 ==================== */
+
+.brand-text h1 {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro SC", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  font-weight: 800;
+  font-size: 25px;
+  letter-spacing: 0.04em;
+  -webkit-text-stroke: 0;
+}
+
+@media (max-width: 700px) {
+  .history-pane {
+    flex: none;
+    height: 250px;
+    max-height: none;
+  }
+  .history-list { overflow-y: auto; }
+  .history-pane-head {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .history-pane-actions { margin-left: auto; flex: none; gap: 5px; }
+  .history-pane-actions .btn-compact {
+    min-height: 34px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+  .history-item {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 9px;
+    margin-bottom: 6px;
+  }
+  .history-item-main {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .history-item-meta { font-size: 10px; }
+  .history-preview {
+    -webkit-line-clamp: 1;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .history-actions {
+    width: auto;
+    flex: none;
+    margin-left: auto;
+    align-self: center;
+    justify-content: flex-end;
+    gap: 5px;
+  }
+  .history-actions .btn {
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 11px;
+    border-radius: 8px;
+  }
+}
+
+/* ==================== V1.5.2 舞台修正 ==================== */
+
+.stage-view::before,
+.stage-view::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  height: 34px;
+  z-index: 21;
+  pointer-events: none;
+  background: transparent;
+  -webkit-mask-image: none;
+  mask-image: none;
+  opacity: 1;
+}
+.stage-view::before {
+  top: 0;
+  background: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 25%, transparent 100%);
+}
+.stage-view::after {
+  top: auto; bottom: 0;
+  background: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0.72) 25%, transparent 100%);
+}
+
+.remaining-pill {
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: calc(var(--bottom-offset, 0px) + 14px);
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  gap: 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(8, 8, 10, 0.88);
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+.remaining-pill.is-mirrored { transform: translateX(-50%) scaleX(-1); }
+.remaining-label { font-size: 11px; opacity: 0.7; }
+.remaining-time {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  font-size: 23px; font-weight: 700; color: #fff; line-height: 1.1;
+}
+
+.ctrl-label { font-size: 11px; width: 34px; opacity: 0.7; }
+.ctrl-value { font-size: 11px; }
+.ctrl-buttons { width: 330px; grid-auto-rows: 36px; gap: 6px; }
+.ctrl-buttons .btn-icon {
+  height: 36px; font-size: 11px; overflow: hidden;
+  white-space: nowrap; gap: 5px; padding: 0 6px;
+}
+.ctrl-buttons .ctrl-btn-icon { width: 14px; height: 14px; flex: none; }
+.ctrl-buttons .ctrl-btn-icon svg { width: 14px; height: 14px; }
+
+@media (max-width: 900px) {
+  .ctrl-buttons { width: 300px; }
+}
+@media (max-width: 700px) {
+  .ctrl-buttons { width: 160px; grid-template-columns: repeat(2, 1fr); }
+  .ctrl-label { display: none; }
+}
+
+.ctrl-buttons .btn-icon { min-height: 36px; height: 36px; }
+
+@media (max-width: 700px) {
+  .history-pane { height: 208px; }
+}
+
+@media (max-width: 700px) {
+  .history-pane { height: 200px; }
+}

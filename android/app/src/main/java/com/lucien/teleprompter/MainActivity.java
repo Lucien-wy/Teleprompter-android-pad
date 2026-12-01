@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.provider.OpenableColumns;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -192,6 +193,7 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new ScanBridge(this), "TeleprompterScanner");
         webView.addJavascriptInterface(new DocumentPickerBridge(this), "TeleprompterDocumentPicker");
         webView.addJavascriptInterface(new NativeHistoryBridge(this), "TeleprompterNativeHistory");
+        webView.addJavascriptInterface(new OrientationBridge(this), "TeleprompterOrientation");
 
         remoteControlManager = new RemoteControlManager(this, webView);
         webView.addJavascriptInterface(
@@ -334,17 +336,18 @@ public class MainActivity extends Activity {
     }
 
     private void styleDialog(AlertDialog dialog, int positiveColor) {
+        Window window = dialog.getWindow();
+        if (window != null) {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xFFF8F6F1);
+            bg.setCornerRadius(dp(22));
+            window.setBackgroundDrawable(bg);
+            window.setGravity(Gravity.CENTER);
+            int width = getResources().getDisplayMetrics().widthPixels;
+            window.setLayout((int) (width * 0.88),
+                WindowManager.LayoutParams.WRAP_CONTENT);
+        }
         dialog.setOnShowListener(d -> {
-            Window window = dialog.getWindow();
-            if (window != null) {
-                GradientDrawable bg = new GradientDrawable();
-                bg.setColor(0xFFF8F6F1);
-                bg.setCornerRadius(dp(22));
-                window.setBackgroundDrawable(bg);
-                int width = getResources().getDisplayMetrics().widthPixels;
-                window.setLayout((int) (width * 0.88),
-                    WindowManager.LayoutParams.WRAP_CONTENT);
-            }
             if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(positiveColor);
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).setAllCaps(false);
@@ -409,6 +412,7 @@ public class MainActivity extends Activity {
             webView.removeJavascriptInterface("TeleprompterStorage");
             webView.removeJavascriptInterface("TeleprompterRemoteNative");
             webView.removeJavascriptInterface("TeleprompterNativeHistory");
+            webView.removeJavascriptInterface("TeleprompterOrientation");
             webView.destroy();
             webView = null;
         }

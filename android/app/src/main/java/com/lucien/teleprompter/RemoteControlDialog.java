@@ -191,13 +191,14 @@ public class RemoteControlDialog {
             handler.removeCallbacks(connectionCheck);
             manager.restoreFullscreen();
         });
-        dialog.show();
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setGravity(Gravity.CENTER);
             int width = activity.getResources().getDisplayMetrics().widthPixels;
             window.setLayout((int) (width * 0.92), WindowManager.LayoutParams.WRAP_CONTENT);
         }
+        dialog.show();
         if (!connected) {
             handler.postDelayed(connectionCheck, 500);
         }

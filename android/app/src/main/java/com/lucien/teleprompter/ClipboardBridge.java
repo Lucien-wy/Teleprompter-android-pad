@@ -3,6 +3,8 @@ package com.lucien.teleprompter;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.os.SystemClock;
+import android.view.KeyEvent;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
@@ -18,7 +20,7 @@ public class ClipboardBridge {
     private final WebView webView;
 
     public ClipboardBridge(Context context, WebView webView) {
-        this.context = context.getApplicationContext();
+        this.context = context;
         this.webView = webView;
     }
 
@@ -49,7 +51,21 @@ public class ClipboardBridge {
     @JavascriptInterface
     public boolean pasteDirect() {
         String text = readClipboard();
-        if (text == null || text.isEmpty() || webView == null) return false;
+        if (webView == null) return false;
+        if (text == null || text.isEmpty()) {
+            // 某些系统限制直接读取剪贴板，改用系统粘贴快捷键作为兜底。
+            webView.post(() -> {
+                try {
+                    webView.requestFocus();
+                    long now = SystemClock.uptimeMillis();
+                    webView.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN,
+                        KeyEvent.KEYCODE_V, 0, KeyEvent.META_CTRL_ON));
+                    webView.dispatchKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP,
+                        KeyEvent.KEYCODE_V, 0, KeyEvent.META_CTRL_ON));
+                } catch (Exception ignored) {}
+            });
+            return true;
+        }
         final String quoted;
         try { quoted = JSONObject.quote(text); } catch (Exception e) { return false; }
         webView.post(() -> {
