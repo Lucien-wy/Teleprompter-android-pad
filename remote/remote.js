@@ -1119,16 +1119,122 @@
   }
 
   function rtfToPlain(raw) {
-    return String(raw)
-      .replace(/\\'([0-9a-f]{2})/gi, function (m, h) {
-        return String.fromCharCode(parseInt(h, 16));
-      })
-      .replace(/\\u(-?\d+)\??/g, function (m, n) {
-        return String.fromCharCode((parseInt(n, 10) + 65536) % 65536);
-      })
-      .replace(/\\par[d]?/gi, '\n')
-      .replace(/\\[a-z]+-?\d* ?/gi, '')
-      .replace(/[{}]/g, '');
+    var src = String(raw || '');
+    var out = [];
+    var bytes = [];
+    var codepage = 1252;
+    var ucSkip = 1;
+    var pendingSkip = 0;
+    var skip = false;
+    var stack = [];
+    var DEST = {fonttbl:1,colortbl:1,stylesheet:1,info:1,pict:1,object:1,header:1,footer:1,headerl:1,headerr:1,footerl:1,footerr:1,fldinst:1,themedata:1,datastore:1,latentstyles:1,xmlnstbl:1,listtable:1,listoverridetable:1,rsidtbl:1,generator:1};
+    function decoderLabel() {
+      if (codepage === 936) return 'gbk';
+      if (codepage === 950) return 'big5';
+      if (codepage === 65001) return 'utf-8';
+      return 'windows-1252';
+    }
+    function flush() {
+      if (!bytes.length) return;
+      var text;
+      try { text = new TextDecoder(decoderLabel()).decode(new Uint8Array(bytes)); }
+      catch (e) { text = String.fromCharCode.apply(null, bytes); }
+      out.push(text);
+      bytes = [];
+    }
+    function emitChar(ch) {
+      if (pendingSkip > 0) { pendingSkip -= 1; return; }
+      if (skip) return;
+      flush();
+      out.push(ch);
+    }
+    function emitByte(b) {
+      if (pendingSkip > 0) { pendingSkip -= 1; return; }
+      if (skip) return;
+      bytes.push(b);
+    }
+    var i = 0;
+    while (i < src.length) {
+      var c = src.charAt(i);
+      if (c === '{') {
+        stack.push(skip);
+        i += 1;
+        continue;
+      }
+      if (c === '}') {
+        flush();
+        skip = stack.length ? !!stack.pop() : false;
+        i += 1;
+        continue;
+      }
+      if (c === '\\') {
+        i += 1;
+        if (i >= src.length) break;
+        var n = src.charAt(i);
+        if (n === '\\' || n === '{' || n === '}') {
+          emitChar(n);
+          i += 1;
+          continue;
+        }
+        if (n === '~') {
+          emitChar('\u00a0');
+          i += 1;
+          continue;
+        }
+        if (n === '*') {
+          skip = true;
+          i += 1;
+          continue;
+        }
+        if (n === "'") {
+          var hex = src.substr(i + 1, 2);
+          var b = parseInt(hex, 16);
+          if (!isNaN(b)) emitByte(b);
+          i += 3;
+          continue;
+        }
+        if (n === '\r' || n === '\n') {
+          i += 1;
+          continue;
+        }
+        if (n === '-') {
+          i += 1;
+          continue;
+        }
+        var m = i;
+        while (m < src.length && /[a-zA-Z]/.test(src.charAt(m))) m += 1;
+        var word = src.slice(i, m);
+        var sign = '';
+        if (src.charAt(m) === '-') { sign = '-'; m += 1; }
+        var numStart = m;
+        while (m < src.length && /[0-9]/.test(src.charAt(m))) m += 1;
+        var param = numStart < m ? parseInt(sign + src.slice(numStart, m), 10) : null;
+        if (src.charAt(m) === ' ') m += 1;
+        i = m;
+        if (!word) continue;
+        if (DEST[word]) { skip = true; continue; }
+        if (word === 'ansicpg' && param !== null) { codepage = param; continue; }
+        if (word === 'uc' && param !== null) { ucSkip = Math.max(0, param); continue; }
+        if (word === 'u' && param !== null) {
+          var code = param < 0 ? param + 65536 : param;
+          emitChar(String.fromCharCode(code));
+          pendingSkip = ucSkip;
+          continue;
+        }
+        if (word === 'par' || word === 'line' || word === 'row') { emitChar('\n'); continue; }
+        if (word === 'tab' || word === 'cell') { emitChar('\t'); continue; }
+        if (word === 'emdash') { emitChar('\u2014'); continue; }
+        if (word === 'endash') { emitChar('\u2013'); continue; }
+        if (word === 'bullet') { emitChar('\u2022'); continue; }
+        if (word === 'bin' && param !== null && param > 0) { i += param; continue; }
+        continue;
+      }
+      if (c === '\r' || c === '\n') { i += 1; continue; }
+      emitChar(c);
+      i += 1;
+    }
+    flush();
+    return out.join('').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   }
 
   function readScriptFile(file) {
@@ -1154,16 +1260,8 @@
   function importScriptFile(file) {
     readScriptFile(file).then(function (text) {
       if (!text || !text.trim()) throw new Error('文档没有文字');
-      return fetch(query('/api/import'), {
-        method: 'POST',
-        cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: text })
-      });
-    }).then(function (res) {
-      if (res.status === 401) requirePin('PIN 已失效，请重新输入。');
-      else if (!res.ok) throw new Error('平板导入失败');
-      else showToast('文档已发送到平板');
+      els.remoteScriptInput.value = text;
+      showToast('已导入到编辑框，确认后点“发送到平板”');
     }).catch(function (err) {
       showToast(err && err.message ? err.message : '文档解析失败');
     });
