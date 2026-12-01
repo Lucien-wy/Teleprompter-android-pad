@@ -2055,6 +2055,22 @@
     var mobile = window.matchMedia('(max-width: 700px)').matches;
     var target = mobile ? els.footerStatsSlot : els.headerStatsSlot;
     if (stats.parentElement !== target) target.appendChild(stats);
+    positionFooterStats();
+  }
+
+  function positionFooterStats() {
+    var slot = els.footerStatsSlot;
+    if (!slot || !window.matchMedia('(max-width: 700px)').matches) {
+      if (slot) slot.style.bottom = '';
+      return;
+    }
+    var start = els.startBtn.getBoundingClientRect();
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var h = slot.getBoundingClientRect().height || 34;
+    var gap = Math.max(0, vh - start.bottom);
+    var center = start.bottom + gap / 2;
+    var bottom = Math.max(8, vh - center - h / 2);
+    slot.style.bottom = bottom + 'px';
   }
 
   /* ==================== 演示 / 调试模式 ==================== */
@@ -2145,6 +2161,10 @@
       if (statsMq.addEventListener) statsMq.addEventListener('change', onStatsMq);
       else if (statsMq.addListener) statsMq.addListener(onStatsMq);
       window.addEventListener('resize', syncStatsPlacement);
+      window.addEventListener('scroll', function () {
+        if (window.requestAnimationFrame) requestAnimationFrame(positionFooterStats);
+        else positionFooterStats();
+      }, { passive: true });
     }
     window.TeleprompterRemote = {
       applyCommand: applyRemoteCommand,

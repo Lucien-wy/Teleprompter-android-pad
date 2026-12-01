@@ -1776,3 +1776,30 @@ body { background-attachment: fixed; }
   .quick-btn { width: 28px; height: 24px; font-size: 8.5px; }
   .quick-value { font-size: 9px; }
 }
+
+/* ==================== V1.5.5 快捷按钮/显示控件/底部统计 ==================== */
+
+.quick-group { width: 54px; padding: 6px 3px; gap: 4px; }
+.quick-left { left: 45px; }
+.quick-right { right: 45px; }
+.quick-value { font-size: 13px; padding: 3px 0 4px; }
+.quick-btn { width: 48px; height: 39px; font-size: 12px; border-radius: 10px; }
+
+.show-controls {
+  width: 96px; min-height: 45px; padding: 0;
+  right: 96px; bottom: 18px;
+  font-size: 14px; display: inline-flex; align-items: center; justify-content: center;
+}
+
+@media (max-width: 1000px) {
+  .quick-group { width: 48px; padding: 4px 3px; gap: 3px; }
+  .quick-left { left: 39px; }
+  .quick-right { right: 39px; }
+  .quick-value { font-size: 11px; }
+  .quick-btn { width: 42px; height: 36px; font-size: 10.5px; }
+  .show-controls { width: 84px; min-height: 40px; right: 84px; bottom: 14px; font-size: 12.5px; }
+}
+
+@media (max-width: 700px) {
+  .footer-stats-slot { bottom: 56px; }
+}
