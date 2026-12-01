@@ -243,6 +243,9 @@ textarea {
 }
 
 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
   border-radius: 13px;
   min-height: 52px;
@@ -975,7 +978,7 @@ textarea {
 
 @media (max-width: 700px) {
   .edit-header {
-    padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 4px;
+    padding: max(6px, calc(env(safe-area-inset-top, 0px) - 24px)) 14px 4px;
   }
 
   .brand-mark {

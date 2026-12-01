@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
         // 本地 assets 页面需要读取同目录的 JS/CSS/图标。
         settings.setAllowFileAccessFromFileURLs(true);
         settings.setAllowUniversalAccessFromFileURLs(false);
-        settings.setAllowContentAccess(false);
+        settings.setAllowContentAccess(true);
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
