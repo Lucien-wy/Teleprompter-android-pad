@@ -1578,6 +1578,28 @@
     els.saveCurrentBtn.addEventListener('click', handleSaveCurrentToHistory);
     els.clearHistoryBtn.addEventListener('click', clearHistory);
 
+    if (els.importBtn && els.importFile) {
+      els.importBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (window.TeleprompterDocumentPicker &&
+            typeof window.TeleprompterDocumentPicker.pickDocument === 'function') {
+          window.TeleprompterDocumentPicker.pickDocument();
+          return;
+        }
+        els.importFile.click();
+      });
+      els.importFile.addEventListener('change', function () {
+        var file = els.importFile.files && els.importFile.files[0];
+        els.importFile.value = '';
+        if (!file) return;
+        readScriptFile(file).then(function (text) {
+          if (applyImportedText(text)) showToast('文档已导入');
+        }).catch(function (err) {
+          showToast(err && err.message ? err.message : '文档解析失败');
+        });
+      });
+    }
+
     els.startBtn.addEventListener('click', function () {
       state.text = els.scriptInput.value;
       if (C.countChars(state.text) === 0) {

@@ -21,8 +21,8 @@ android {
         applicationId = "com.lucien.teleprompter"
         minSdk = 26
         targetSdk = 34
-        versionCode = (System.getenv("VERSION_CODE") ?: "129").toInt()
-        versionName = System.getenv("VERSION_NAME") ?: "1.3.5"
+        versionCode = (System.getenv("VERSION_CODE") ?: "130").toInt()
+        versionName = System.getenv("VERSION_NAME") ?: "1.3.6"
     }
 
     signingConfigs {
