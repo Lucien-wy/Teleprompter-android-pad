@@ -45,6 +45,10 @@
     importFile: document.getElementById('importFile'),
     remoteScriptInput: document.getElementById('remoteScriptInput'),
     sendScriptBtn: document.getElementById('sendScriptBtn'),
+    remoteHistoryList: document.getElementById('remoteHistoryList'),
+    remoteHistoryEmpty: document.getElementById('remoteHistoryEmpty'),
+    remoteHistoryCount: document.getElementById('remoteHistoryCount'),
+    clearRemoteHistory: document.getElementById('clearRemoteHistory'),
     toast: document.getElementById('toast')
   };
 
@@ -107,6 +111,8 @@
   };
 
   var isNativeRemote = /[?&]app=1(?:&|$)/.test(location.search);
+  var REMOTE_HISTORY_KEY = 'tp.remote.history.v1';
+  var REMOTE_HISTORY_LIMIT = 10;
   var sliders = {};
 
   function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
@@ -290,6 +296,7 @@
       dragging: false,
       disabled: false,
       startX: 0,
+      startY: 0,
       startValue: options.value,
       pointerId: null,
       onInput: options.onInput,
@@ -344,11 +351,11 @@
 
     thumb.addEventListener('pointerdown', function (event) {
       if (s.disabled) return;
-      event.preventDefault();
       event.stopPropagation();
       s.dragging = true;
       s.pointerId = event.pointerId;
       s.startX = event.clientX;
+      s.startY = event.clientY;
       s.startValue = s.value;
       root.classList.add('is-dragging');
       try { thumb.setPointerCapture(event.pointerId); } catch (e) {}
@@ -356,7 +363,15 @@
 
     thumb.addEventListener('pointermove', function (event) {
       if (!s.dragging || event.pointerId !== s.pointerId) return;
-      event.preventDefault();
+      var dx = event.clientX - s.startX;
+      var dy = event.clientY - s.startY;
+      if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {
+        s.dragging = false;
+        s.pointerId = null;
+        root.classList.remove('is-dragging');
+        try { thumb.releasePointerCapture(event.pointerId); } catch (e) {}
+        return;
+      }
       var next = valueFromX(event.clientX);
       if (next === s.value) return;
       s.value = next;
@@ -1267,9 +1282,70 @@
     });
   }
 
+  /* ==================== 遥控端题词历史 ==================== */
+
+  function readRemoteHistory() {
+    try {
+      var raw = localStorage.getItem(REMOTE_HISTORY_KEY);
+      var list = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(list)) return [];
+      return list.filter(function (item) {
+        return item && typeof item.text === 'string' && item.text.trim().length > 0;
+      }).slice(0, REMOTE_HISTORY_LIMIT);
+    } catch (e) { return []; }
+  }
+
+  function saveRemoteHistory(list) {
+    try { localStorage.setItem(REMOTE_HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+
+  function renderRemoteHistory() {
+    var list = readRemoteHistory();
+    els.remoteHistoryCount.textContent = list.length + ' / ' + REMOTE_HISTORY_LIMIT;
+    els.remoteHistoryEmpty.hidden = list.length > 0;
+    els.remoteHistoryList.textContent = '';
+    list.forEach(function (item) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'remote-history-item';
+      var meta = document.createElement('small');
+      meta.textContent = (item.time || '') + ' · ' + (item.chars || 0) + ' 字';
+      var text = document.createElement('span');
+      text.textContent = item.text;
+      btn.appendChild(meta);
+      btn.appendChild(text);
+      btn.addEventListener('click', function () {
+        els.remoteScriptInput.value = item.text;
+        showToast('已载入历史文稿');
+      });
+      els.remoteHistoryList.appendChild(btn);
+    });
+  }
+
+  function recordRemoteHistory(text) {
+    var value = String(text || '').trim();
+    if (!value) return;
+    var list = readRemoteHistory().filter(function (item) { return item.text !== value; });
+    var now = new Date();
+    var hh = String(now.getHours()).padStart(2, '0');
+    var mm = String(now.getMinutes()).padStart(2, '0');
+    list.unshift({
+      text: value,
+      time: (now.getMonth() + 1) + '-' + String(now.getDate()).padStart(2, '0') + ' ' + hh + ':' + mm,
+      chars: value.replace(/\s+/g, '').length
+    });
+    saveRemoteHistory(list.slice(0, REMOTE_HISTORY_LIMIT));
+    renderRemoteHistory();
+  }
+
+  /* ==================== 绑定 ==================== */
   /* ==================== 绑定 ==================== */
 
   function bind() {
+    els.clearRemoteHistory.addEventListener('click', function () {
+      saveRemoteHistory([]);
+      renderRemoteHistory();
+    });
     els.sendScriptBtn.addEventListener('click', function () {
       var text = (els.remoteScriptInput.value || '').trim();
       if (!text) { showToast('请先输入或粘贴文稿'); return; }
@@ -1304,7 +1380,10 @@
       connectWithPin(pin);
     });
 
-    els.playBtn.addEventListener('click', function () { sendCommand('togglePlay'); });
+    els.playBtn.addEventListener('click', function () {
+      if (!state.playing) recordRemoteHistory(els.remoteScriptInput.value);
+      sendCommand('togglePlay');
+    });
     els.restartBtn.addEventListener('click', function () { sendCommand('restart'); });
     els.eyeLineBtn.addEventListener('click', function () {
       if (!state.stage) return;
@@ -1466,6 +1545,7 @@
     stripVideos();
     bind();
     initSliders();
+    renderRemoteHistory();
     updateConnUI();
     updateFullscreenButton();
     updateImmersiveExit();

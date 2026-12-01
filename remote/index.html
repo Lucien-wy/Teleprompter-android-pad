@@ -7,7 +7,7 @@
   <meta name="format-detection" content="telephone=no">
   <title>提词器 · 远程遥控</title>
   <link rel="icon" href="icon.png" type="image/png">
-  <link rel="stylesheet" href="remote.css?v=1304">
+  <link rel="stylesheet" href="remote.css?v=1308">
 </head>
 <body>
   <div class="app">
@@ -128,6 +128,18 @@
         <p class="hint">支持 txt / rtf / doc / docx。</p>
       </section>
 
+      <section class="card remote-history-card">
+        <div class="card-head remote-history-head">
+          <h2>题词历史</h2>
+          <div class="remote-history-head-actions">
+            <span id="remoteHistoryCount">0 / 10</span>
+            <button id="clearRemoteHistory" class="remote-history-clear" type="button">清空</button>
+          </div>
+        </div>
+        <div id="remoteHistoryList" class="remote-history-list"></div>
+        <p id="remoteHistoryEmpty" class="remote-history-empty">发送文本到平板并点继续后，会记录在这里。</p>
+      </section>
+
       <p class="footnote">手机与平板需在同一 Wi-Fi / 热点；控制数据只在局域网内传输，不经过互联网。</p>
       </div>
     </main>
@@ -148,6 +160,6 @@
 
   <script src="vendor/word-extractor.browser.js"></script>
   <script src="vendor/mammoth.browser.min.js"></script>
-  <script src="remote.js?v=1304"></script>
+  <script src="remote.js?v=1308"></script>
 </body>
 </html>
