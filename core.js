@@ -13,12 +13,14 @@
     sideMargin: 5,    // 两侧页边距（%）
     bg: '#000000',
     fg: '#ffffff',
-    mirror: false
+    mirror: false,
+    eyeLine: false,
+    eyeLineY: 0.42
   };
 
   /** 取值范围 */
   var LIMITS = {
-    fontSize: { min: 100, max: 300, buttonStep: 4 },
+    fontSize: { min: 100, max: 300, buttonStep: 5 },
     cpm: { min: 80, max: 600, step: 10 },
     lineHeight: { min: 1.0, max: 2.0, step: 0.1 },
     sideMargin: { min: 0, max: 20, step: 1 }
@@ -150,7 +152,11 @@
         : base.sideMargin,
       bg: isValidColor(src.bg) ? src.bg.toLowerCase() : base.bg,
       fg: isValidColor(src.fg) ? src.fg.toLowerCase() : base.fg,
-      mirror: typeof src.mirror === 'boolean' ? src.mirror : Boolean(base.mirror)
+      mirror: typeof src.mirror === 'boolean' ? src.mirror : Boolean(base.mirror),
+      eyeLine: typeof src.eyeLine === 'boolean' ? src.eyeLine : Boolean(base.eyeLine),
+      eyeLineY: isFinite(Number(src.eyeLineY))
+        ? clamp(Number(src.eyeLineY), 0.05, 0.95)
+        : (isFinite(Number(base.eyeLineY)) ? Number(base.eyeLineY) : 0.42)
     };
   }
 
@@ -344,6 +350,15 @@
       case 'setMirror':
         if (typeof src.value !== 'boolean') return null;
         return { action: action, value: src.value };
+
+      case 'setEyeLine':
+        if (typeof src.value !== 'boolean') return null;
+        return { action: action, value: src.value };
+
+      case 'setEyeLineY':
+        value = Number(src.value);
+        if (!isFinite(value)) return null;
+        return { action: action, value: clamp(value, 0.05, 0.95) };
 
       case 'seekRatio':
         value = Number(src.value);

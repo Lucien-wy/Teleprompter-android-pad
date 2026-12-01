@@ -317,6 +317,27 @@ textarea {
   pointer-events: none;
 }
 
+.eye-line {
+  position: absolute; left: 0; right: 0; height: 3px; z-index: 30;
+  pointer-events: none; transform-origin: center center;
+}
+.eye-line.is-mirrored { transform: scaleX(-1); }
+.eye-line-bar {
+  position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  background: #ffd60a; box-shadow: 0 0 0 1px rgba(0,0,0,.35);
+}
+.eye-line-handle {
+  position: absolute; right: 0; top: 50%; width: 46px; height: 46px;
+  margin-top: -23px; padding: 0; border: 0; background: transparent;
+  pointer-events: auto; touch-action: none; cursor: grab;
+}
+.eye-line-handle::before {
+  content: ""; position: absolute; right: 8px; top: 50%;
+  transform: translateY(-50%);
+  border-top: 13px solid transparent;
+  border-bottom: 13px solid transparent;
+  border-right: 20px solid #ffd60a;
+}
 .progress-fill {
   height: 100%;
   width: 0%;
@@ -622,7 +643,7 @@ textarea {
   border-color: #fff;
 }
 
-.btn-stepper {
+.btn-stepper { white-space: nowrap;
   min-width: 40px;
   padding: 0 8px;
   font-size: 14px;

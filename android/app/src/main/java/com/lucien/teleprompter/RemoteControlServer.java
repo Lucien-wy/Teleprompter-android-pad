@@ -62,11 +62,16 @@ public class RemoteControlServer extends NanoHTTPD {
         if ("/icon.png".equals(uri)) {
             return asset("remote/icon.png", "image/png", false);
         }
+        if ("/vendor/mammoth.browser.min.js".equals(uri)) {
+            return asset("remote/vendor/mammoth.browser.min.js",
+                "application/javascript; charset=utf-8", false);
+        }
 
         if (!"/api/state".equals(uri)
             && !"/api/event".equals(uri)
             && !"/api/script".equals(uri)
             && !"/api/lines".equals(uri)
+            && !"/api/import".equals(uri)
             && !"/api/command".equals(uri)
             && !"/preview.jpg".equals(uri)
             && !"/preview.mjpg".equals(uri)) {
@@ -130,6 +135,27 @@ public class RemoteControlServer extends NanoHTTPD {
             addSecurityHeaders(response, false);
             response.addHeader("Cache-Control", "no-store");
             return response;
+        }
+
+        if ("/api/import".equals(uri)) {
+            if (session.getMethod() != Method.POST) {
+                return text(Response.Status.METHOD_NOT_ALLOWED, "POST only");
+            }
+            String body = readBody(session, 2 * 1024 * 1024);
+            if (body == null) {
+                return text(Response.Status.BAD_REQUEST, "Document too large");
+            }
+            try {
+                JSONObject json = new JSONObject(body);
+                String text = json.optString("text", "");
+                if (text.isEmpty()) {
+                    return text(Response.Status.BAD_REQUEST, "Empty document");
+                }
+                manager.importText(text);
+                return json("{\"ok\":true}");
+            } catch (Exception e) {
+                return text(Response.Status.BAD_REQUEST, "Invalid JSON");
+            }
         }
 
         if ("/api/command".equals(uri)) {
@@ -285,6 +311,10 @@ public class RemoteControlServer extends NanoHTTPD {
     }
 
     private String readBody(IHTTPSession session) {
+        return readBody(session, MAX_COMMAND_BYTES);
+    }
+
+    private String readBody(IHTTPSession session, int maxBytes) {
         int length = -1;
         for (Map.Entry<String, String> entry : session.getHeaders().entrySet()) {
             if (entry.getKey() != null && "content-length".equalsIgnoreCase(entry.getKey())) {
@@ -294,7 +324,7 @@ public class RemoteControlServer extends NanoHTTPD {
                 break;
             }
         }
-        if (length < 0 || length > MAX_COMMAND_BYTES) return null;
+        if (length < 0 || length > maxBytes) return null;
         if (length == 0) return "";
 
         byte[] buffer = new byte[length];

@@ -94,7 +94,9 @@ public class RemoteControlDialog {
         if (connected || primaryUrl == null) {
             qrView.setVisibility(View.GONE);
         } else {
-            Bitmap qr = makeQr(primaryUrl);
+            String qrContent = primaryUrl + (primaryUrl.contains("?") ? "&" : "?")
+                + "pin=" + (pin == null ? "" : pin);
+            Bitmap qr = makeQr(qrContent);
             if (qr != null) {
                 qrView.setImageBitmap(qr);
             } else {

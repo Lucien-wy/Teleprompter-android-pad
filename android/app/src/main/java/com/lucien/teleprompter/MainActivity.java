@@ -2,7 +2,9 @@ package com.lucien.teleprompter;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
@@ -10,6 +12,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.JsResult;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -17,6 +20,9 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+
+import com.google.zxing.integration.android.IntentIntegrator;
+import com.google.zxing.integration.android.IntentResult;
 
 /**
  * 提词器 V1.0.0 的 Android WebView 壳。
@@ -34,6 +40,8 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private RemoteControlManager remoteControlManager;
+    private ValueCallback<Uri[]> filePathCallback;
+    private static final int FILE_CHOOSER_REQUEST = 1001;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -95,6 +103,26 @@ public class MainActivity extends Activity {
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                             FileChooserParams params) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                }
+                filePathCallback = callback;
+                try {
+                    Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("*/*");
+                    startActivityForResult(Intent.createChooser(intent, "选择提词文档"),
+                        FILE_CHOOSER_REQUEST);
+                    return true;
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    return false;
+                }
+            }
+
+            @Override
             public boolean onJsConfirm(WebView view, String url, String message,
                                        final JsResult result) {
                 new AlertDialog.Builder(MainActivity.this)
@@ -141,6 +169,7 @@ public class MainActivity extends Activity {
 
         webView.addJavascriptInterface(new ClipboardBridge(this), "TeleprompterAndroid");
         webView.addJavascriptInterface(new StorageBridge(this), "TeleprompterStorage");
+        webView.addJavascriptInterface(new ScanBridge(this), "TeleprompterScanner");
 
         remoteControlManager = new RemoteControlManager(this, webView);
         webView.addJavascriptInterface(
@@ -223,6 +252,39 @@ public class MainActivity extends Activity {
             webView.onResume();
         }
         requestFullscreen();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == FILE_CHOOSER_REQUEST) {
+            if (filePathCallback != null) {
+                Uri[] uris = null;
+                if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                    uris = new Uri[]{data.getData()};
+                }
+                filePathCallback.onReceiveValue(uris);
+                filePathCallback = null;
+            }
+            return;
+        }
+        IntentResult result = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);
+        if (result == null) return;
+        String content = result.getContents();
+        if (content == null) return;
+        try {
+            Uri uri = Uri.parse(content);
+            String scheme = uri.getScheme();
+            if (!"http".equals(scheme) && !"https".equals(scheme)) {
+                Toast.makeText(this, "二维码不是遥控地址", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Intent intent = new Intent(this, RemoteActivity.class);
+            intent.putExtra(RemoteActivity.EXTRA_URL, content);
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "无法打开遥控页面", Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override

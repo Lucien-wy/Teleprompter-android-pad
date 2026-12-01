@@ -21,8 +21,8 @@ android {
         applicationId = "com.lucien.teleprompter"
         minSdk = 26
         targetSdk = 34
-        versionCode = (System.getenv("VERSION_CODE") ?: "123").toInt()
-        versionName = System.getenv("VERSION_NAME") ?: "1.2.16"
+        versionCode = (System.getenv("VERSION_CODE") ?: "124").toInt()
+        versionName = System.getenv("VERSION_NAME") ?: "1.3.0"
     }
 
     signingConfigs {
@@ -58,4 +58,5 @@ android {
 dependencies {
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("com.google.zxing:core:3.5.3")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 }

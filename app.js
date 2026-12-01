@@ -72,11 +72,17 @@
     sideMarginValue: byId('sideMarginValue'),
     colorBtn: byId('colorBtn'),
     mirrorBtn: byId('mirrorBtn'),
+    eyeLineBtn: byId('eyeLineBtn'),
+    eyeLine: byId('eyeLine'),
+    eyeLineHandle: byId('eyeLineHandle'),
     restartBtn: byId('restartBtn'),
     hideControlsBtn: byId('hideControlsBtn'),
     backBtn: byId('backBtn'),
     showControlsBtn: byId('showControlsBtn'),
     remoteBtn: byId('remoteBtn'),
+    scanRemoteBtn: byId('scanRemoteBtn'),
+    importBtn: byId('importBtn'),
+    importFile: byId('importFile'),
     remoteStageBtn: byId('remoteStageBtn'),
 
     quickControls: byId('quickControls'),
@@ -333,6 +339,34 @@
     els.mirrorLayer.classList.toggle('is-mirrored', s.mirror);
     els.remainingPill.classList.toggle('is-mirrored', s.mirror);
     els.mirrorBtn.setAttribute('aria-pressed', s.mirror ? 'true' : 'false');
+    updateEyeLine();
+  }
+
+  function updateEyeLine() {
+    if (!els.eyeLine) return;
+    var on = !!state.settings.eyeLine;
+    els.eyeLine.hidden = !on;
+    els.eyeLine.classList.toggle('is-mirrored', !!state.settings.mirror);
+    if (els.eyeLineBtn) {
+      els.eyeLineBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (!on) return;
+    var H = els.stageView.clientHeight || window.innerHeight;
+    var ratio = clamp(Number(state.settings.eyeLineY) || 0.42, 0.05, 0.95);
+    els.eyeLine.style.top = (ratio * H) + 'px';
+  }
+
+  function setEyeLine(enabled) {
+    state.settings.eyeLine = !!enabled;
+    updateEyeLine();
+    scheduleSaveSettings();
+    showToast(state.settings.eyeLine ? '眼线已开启' : '眼线已关闭', 1400);
+  }
+
+  function setEyeLineY(value) {
+    state.settings.eyeLineY = clamp(Number(value) || 0.42, 0.05, 0.95);
+    updateEyeLine();
+    scheduleSaveSettings();
   }
 
   function syncSettingsUI() {
@@ -376,6 +410,47 @@
     els.estimate.textContent = '预计 ' + C.formatDuration(secs);
     els.estimate.title = '按 ' + state.settings.cpm + ' 字/分估算';
     els.startBtn.disabled = n === 0;
+  }
+
+  function rtfToPlain(raw) {
+    return String(raw)
+      .replace(/\\'([0-9a-f]{2})/gi, function (m, h) {
+        return String.fromCharCode(parseInt(h, 16));
+      })
+      .replace(/\\u(-?\d+)\??/g, function (m, n) {
+        return String.fromCharCode((parseInt(n, 10) + 65536) % 65536);
+      })
+      .replace(/\\par[d]?/gi, '\n')
+      .replace(/\\[a-z]+-?\d* ?/gi, '')
+      .replace(/[{}]/g, '');
+  }
+
+  function readScriptFile(file) {
+    var name = (file.name || '').toLowerCase();
+    if (name.endsWith('.txt')) return file.text();
+    if (name.endsWith('.rtf')) return file.text().then(rtfToPlain);
+    if (name.endsWith('.docx')) {
+      if (!window.mammoth) return Promise.reject(new Error('DOCX 解析库未加载'));
+      return file.arrayBuffer().then(function (buffer) {
+        return window.mammoth.extractRawText({ arrayBuffer: buffer });
+      }).then(function (result) { return result.value || ''; });
+    }
+    return Promise.reject(new Error('旧版 .doc 请先另存为 .docx'));
+  }
+
+  function applyImportedText(text) {
+    var value = String(text || '').replace(/\r\n?/g, '\n');
+    if (!value.trim()) return false;
+    if (state.view === 'stage') exitStage();
+    state.text = value;
+    state.offset = 0;
+    state.completed = false;
+    state.playing = false;
+    els.scriptInput.value = value;
+    updateDocStats();
+    scheduleSaveText();
+    updateSaveState();
+    return true;
   }
 
   function insertTextAtCursor(text) {
@@ -691,6 +766,7 @@
     }
 
     updateTransform();
+    updateEyeLine();
     schedulePreviewLines();
   }
 
@@ -1154,6 +1230,8 @@
       lineHeight: state.settings.lineHeight,
       sideMargin: state.settings.sideMargin,
       mirror: !!state.settings.mirror,
+      eyeLine: !!state.settings.eyeLine,
+      eyeLineY: Number(state.settings.eyeLineY) || 0.42,
       bg: state.settings.bg,
       fg: state.settings.fg,
       progress: progress,
@@ -1208,6 +1286,16 @@
         break;
       case 'setMirror':
         if (state.settings.mirror !== normalized.value) toggleMirror();
+        break;
+      case 'setEyeLine':
+        if (state.settings.eyeLine !== normalized.value) {
+          state.settings.eyeLine = normalized.value;
+          updateEyeLine();
+          scheduleSaveSettings();
+        }
+        break;
+      case 'setEyeLineY':
+        setEyeLineY(normalized.value);
         break;
       case 'seekRatio':
         seekToRatio(normalized.value);
@@ -1507,6 +1595,39 @@
       e.stopPropagation();
       toggleMirror();
     });
+    els.eyeLineBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setEyeLine(!state.settings.eyeLine);
+      publishRemoteState();
+    });
+    var eyeDrag = { active: false, pointerId: null };
+    els.eyeLineHandle.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      eyeDrag.active = true;
+      eyeDrag.pointerId = e.pointerId;
+      try { els.eyeLineHandle.setPointerCapture(e.pointerId); } catch (err) {}
+      e.stopPropagation();
+      e.preventDefault();
+    });
+    els.eyeLineHandle.addEventListener('pointermove', function (e) {
+      if (!eyeDrag.active || e.pointerId !== eyeDrag.pointerId) return;
+      var rect = els.stageView.getBoundingClientRect();
+      if (!(rect.height > 0)) return;
+      setEyeLineY((e.clientY - rect.top) / rect.height);
+      publishRemoteState();
+      e.stopPropagation();
+      e.preventDefault();
+    });
+    function endEyeDrag(e) {
+      if (!eyeDrag.active) return;
+      eyeDrag.active = false;
+      try { els.eyeLineHandle.releasePointerCapture(e.pointerId); } catch (err) {}
+      scheduleSaveSettings();
+      publishRemoteState();
+      e.stopPropagation();
+    }
+    els.eyeLineHandle.addEventListener('pointerup', endEyeDrag);
+    els.eyeLineHandle.addEventListener('pointercancel', endEyeDrag);
 
     els.restartBtn.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -1520,6 +1641,18 @@
 
     if (els.remoteBtn) {
       els.remoteBtn.addEventListener('click', showRemotePanel);
+    }
+    if (els.scanRemoteBtn) {
+      if (window.TeleprompterScanner) {
+        els.scanRemoteBtn.hidden = false;
+      }
+      els.scanRemoteBtn.addEventListener('click', function () {
+        try {
+          window.TeleprompterScanner.scanRemote();
+        } catch (e) {
+          showToast('无法打开扫码界面');
+        }
+      });
     }
     if (els.remoteStageBtn) {
       els.remoteStageBtn.addEventListener('click', function (e) {
@@ -1728,6 +1861,7 @@
 
     window.TeleprompterRemote = {
       applyCommand: applyRemoteCommand,
+      importText: applyImportedText,
       getSnapshot: remoteSnapshot
     };
     publishRemoteState();

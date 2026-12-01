@@ -16,9 +16,13 @@
     previewLines: document.getElementById('previewLines'),
     previewText: document.getElementById('previewText'),
     previewEmpty: document.getElementById('previewEmpty'),
+    previewEyeLine: document.getElementById('previewEyeLine'),
+    previewEyeHandle: document.getElementById('previewEyeHandle'),
+    eyeLineBtn: document.getElementById('eyeLineBtn'),
     stateLabel: document.getElementById('stateLabel'),
     progressText: document.getElementById('progressText'),
     progressFill: document.getElementById('progressFill'),
+    progressTrack: document.getElementById('progressTrack'),
     remainingTime: document.getElementById('remainingTime'),
     stageGate: document.getElementById('stageGate'),
     controls: document.getElementById('controls'),
@@ -37,6 +41,8 @@
     pinForm: document.getElementById('pinForm'),
     pinInput: document.getElementById('pinInput'),
     pinError: document.getElementById('pinError'),
+    importBtn: document.getElementById('importBtn'),
+    importFile: document.getElementById('importFile'),
     toast: document.getElementById('toast')
   };
 
@@ -51,6 +57,8 @@
     lineHeight: 1.6,
     sideMargin: 5,
     mirror: false,
+    eyeLine: false,
+    eyeLineY: 0.42,
     progress: 0,
     offset: 0,
     renderOffset: 0,
@@ -90,6 +98,8 @@
     seekStartProgress: 0,
     seekTimer: null,
     lastSeekSent: 0,
+    progressSeeking: false,
+    progressPointer: null,
     toastTimer: null,
     stopped: false
   };
@@ -564,6 +574,8 @@
     state.lineHeight = acceptSetting('line', clamp(Number(data.lineHeight) || 1.6, 1, 2), state.lineHeight, 0.05);
     state.sideMargin = acceptSetting('margin', clamp(Number(data.sideMargin) || 0, 0, 20), state.sideMargin, 0.5);
     state.mirror = !!data.mirror;
+    state.eyeLine = !!data.eyeLine;
+    state.eyeLineY = clamp(Number(data.eyeLineY) || 0.42, 0.05, 0.95);
     state.textHeight = Number(data.textHeight) || 0;
     state.viewportWidth = Number(data.viewportWidth) || 0;
     state.viewportHeight = Number(data.viewportHeight) || 0;
@@ -611,6 +623,7 @@
   function renderProgress() {
     els.progressFill.style.width = (state.progress * 100).toFixed(1) + '%';
     els.progressText.textContent = Math.round(state.progress * 100) + '%';
+    els.progressTrack.setAttribute('aria-valuenow', String(Math.round(state.progress * 100)));
     els.remainingTime.textContent = state.remainingText;
   }
 
@@ -655,6 +668,7 @@
     }
 
     renderTextPreview();
+    renderEyeLine();
     renderControls();
   }
 
@@ -754,6 +768,19 @@
     }).finally(function () {
       state.linesLoading = false;
     });
+  }
+
+  function renderEyeLine() {
+    if (!els.previewEyeLine) return;
+    var on = state.stage && state.eyeLine;
+    els.previewEyeLine.hidden = !on;
+    if (els.eyeLineBtn) {
+      els.eyeLineBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (!on) return;
+    var rect = els.previewWrap.getBoundingClientRect();
+    els.previewEyeLine.style.top =
+      (clamp(state.eyeLineY, 0.05, 0.95) * rect.height) + 'px';
   }
 
   function renderTextPreview() {
@@ -1041,9 +1068,108 @@
     scheduleState(100);
   }
 
+  /* ==================== 进度条拖动 ==================== */
+
+  function progressFromEvent(event) {
+    var rect = els.progressTrack.getBoundingClientRect();
+    if (!(rect.width > 0)) return state.progress;
+    return clamp((event.clientX - rect.left) / rect.width, 0, 1);
+  }
+
+  function beginProgressSeek(event) {
+    if (!state.stage || !state.connected || !state.pin) return;
+    state.progressSeeking = true;
+    state.progressPointer = event.pointerId;
+    state.seeking = false;
+    state.previewSamples = [];
+    els.progressTrack.setPointerCapture(event.pointerId);
+    state.progress = progressFromEvent(event);
+    state.renderOffset = state.progress * state.textHeight;
+    renderProgress();
+    renderPreviewOffset();
+    sendSeekThrottled();
+    if (event.cancelable) event.preventDefault();
+  }
+
+  function moveProgressSeek(event) {
+    if (!state.progressSeeking || event.pointerId !== state.progressPointer) return;
+    state.progress = progressFromEvent(event);
+    state.renderOffset = state.progress * state.textHeight;
+    renderProgress();
+    renderPreviewOffset();
+    sendSeekThrottled();
+    if (event.cancelable) event.preventDefault();
+  }
+
+  function endProgressSeek(event) {
+    if (!state.progressSeeking || (event && event.pointerId !== state.progressPointer)) return;
+    state.progress = progressFromEvent(event);
+    state.renderOffset = state.progress * state.textHeight;
+    state.progressSeeking = false;
+    state.progressPointer = null;
+    clearTimeout(state.seekTimer);
+    state.seekTimer = null;
+    state.lastSeekSent = Date.now();
+    renderProgress();
+    renderPreviewOffset();
+    sendCommand('seekRatio', state.progress);
+    scheduleState(100);
+    if (event && event.cancelable) event.preventDefault();
+  }
+
+  function rtfToPlain(raw) {
+    return String(raw)
+      .replace(/\\'([0-9a-f]{2})/gi, function (m, h) {
+        return String.fromCharCode(parseInt(h, 16));
+      })
+      .replace(/\\u(-?\d+)\??/g, function (m, n) {
+        return String.fromCharCode((parseInt(n, 10) + 65536) % 65536);
+      })
+      .replace(/\\par[d]?/gi, '\n')
+      .replace(/\\[a-z]+-?\d* ?/gi, '')
+      .replace(/[{}]/g, '');
+  }
+
+  function readScriptFile(file) {
+    var name = (file.name || '').toLowerCase();
+    if (name.endsWith('.txt')) return file.text();
+    if (name.endsWith('.rtf')) return file.text().then(rtfToPlain);
+    if (name.endsWith('.docx')) {
+      if (!window.mammoth) return Promise.reject(new Error('DOCX 解析库未加载'));
+      return file.arrayBuffer().then(function (buffer) {
+        return window.mammoth.extractRawText({ arrayBuffer: buffer });
+      }).then(function (result) { return result.value || ''; });
+    }
+    return Promise.reject(new Error('旧版 .doc 请先另存为 .docx'));
+  }
+
+  function importScriptFile(file) {
+    readScriptFile(file).then(function (text) {
+      if (!text || !text.trim()) throw new Error('文档没有文字');
+      return fetch(query('/api/import'), {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: text })
+      });
+    }).then(function (res) {
+      if (res.status === 401) requirePin('PIN 已失效，请重新输入。');
+      else if (!res.ok) throw new Error('平板导入失败');
+      else showToast('文档已发送到平板');
+    }).catch(function (err) {
+      showToast(err && err.message ? err.message : '文档解析失败');
+    });
+  }
+
   /* ==================== 绑定 ==================== */
 
   function bind() {
+    els.importBtn.addEventListener('click', function () { els.importFile.click(); });
+    els.importFile.addEventListener('change', function () {
+      var file = els.importFile.files && els.importFile.files[0];
+      els.importFile.value = '';
+      if (file) importScriptFile(file);
+    });
     els.pinForm.addEventListener('submit', function (event) {
       onFirstUserGesture();
       event.preventDefault();
@@ -1058,6 +1184,40 @@
 
     els.playBtn.addEventListener('click', function () { sendCommand('togglePlay'); });
     els.restartBtn.addEventListener('click', function () { sendCommand('restart'); });
+    els.eyeLineBtn.addEventListener('click', function () {
+      if (!state.stage) return;
+      state.eyeLine = !state.eyeLine;
+      renderEyeLine();
+      sendCommand('setEyeLine', state.eyeLine);
+    });
+    var eyeDrag = { active: false, pointerId: null };
+    els.previewEyeHandle.addEventListener('pointerdown', function (e) {
+      if (!state.stage || !state.eyeLine) return;
+      eyeDrag.active = true;
+      eyeDrag.pointerId = e.pointerId;
+      try { els.previewEyeHandle.setPointerCapture(e.pointerId); } catch (err) {}
+      e.stopPropagation();
+      e.preventDefault();
+    });
+    els.previewEyeHandle.addEventListener('pointermove', function (e) {
+      if (!eyeDrag.active || e.pointerId !== eyeDrag.pointerId) return;
+      var rect = els.previewWrap.getBoundingClientRect();
+      if (!(rect.height > 0)) return;
+      state.eyeLineY = clamp((e.clientY - rect.top) / rect.height, 0.05, 0.95);
+      renderEyeLine();
+      debounceSend('eyeY', 'setEyeLineY', state.eyeLineY, 80);
+      e.stopPropagation();
+      e.preventDefault();
+    });
+    function endEyeDrag(e) {
+      if (!eyeDrag.active) return;
+      eyeDrag.active = false;
+      try { els.previewEyeHandle.releasePointerCapture(e.pointerId); } catch (err) {}
+      sendCommand('setEyeLineY', state.eyeLineY);
+      e.stopPropagation();
+    }
+    els.previewEyeHandle.addEventListener('pointerup', endEyeDrag);
+    els.previewEyeHandle.addEventListener('pointercancel', endEyeDrag);
     els.mirrorBtn.addEventListener('click', function () {
       if (!state.stage) return;
       state.mirror = !state.mirror;
@@ -1077,12 +1237,12 @@
     });
 
     els.fontDown.addEventListener('click', function () {
-      var value = clamp(state.fontSize - 4, 100, 300);
+      var value = clamp(state.fontSize - 5, 100, 300);
       setLocalFont(value);
       sendCommand('setFontSize', value);
     });
     els.fontUp.addEventListener('click', function () {
-      var value = clamp(state.fontSize + 4, 100, 300);
+      var value = clamp(state.fontSize + 5, 100, 300);
       setLocalFont(value);
       sendCommand('setFontSize', value);
     });
@@ -1091,6 +1251,10 @@
     els.previewWrap.addEventListener('pointermove', moveSeek);
     els.previewWrap.addEventListener('pointerup', function (e) { endSeek(e, true); });
     els.previewWrap.addEventListener('pointercancel', function (e) { endSeek(e, false); });
+    els.progressTrack.addEventListener('pointerdown', beginProgressSeek);
+    els.progressTrack.addEventListener('pointermove', moveProgressSeek);
+    els.progressTrack.addEventListener('pointerup', endProgressSeek);
+    els.progressTrack.addEventListener('pointercancel', endProgressSeek);
 
     if (els.fullscreenBtn) {
       els.fullscreenBtn.addEventListener('click', function () {
@@ -1118,7 +1282,10 @@
       invalidatePreviewMetrics();
       if (fullscreenElement()) lockCurrentOrientation(); else unlockOrientation();
     });
-    window.addEventListener('resize', invalidatePreviewMetrics);
+    window.addEventListener('resize', function () {
+      invalidatePreviewMetrics();
+      renderEyeLine();
+    });
 
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {

@@ -7,7 +7,7 @@
   <meta name="format-detection" content="telephone=no">
   <title>提词器 · 远程遥控</title>
   <link rel="icon" href="icon.png" type="image/png">
-  <link rel="stylesheet" href="remote.css?v=1216">
+  <link rel="stylesheet" href="remote.css?v=1300">
 </head>
 <body>
   <div class="app">
@@ -30,6 +30,10 @@
             <div id="previewLines" class="preview-lines" hidden></div>
             <div id="previewText" class="preview-text"></div>
           </div>
+          <div id="previewEyeLine" class="preview-eye-line" hidden aria-hidden="true">
+            <div class="preview-eye-line-bar"></div>
+            <button id="previewEyeHandle" class="preview-eye-handle" type="button" aria-label="拖动眼线"></button>
+          </div>
           <div id="previewEmpty" class="preview-empty">
             <strong>预览等待中</strong>
             <span>平板开始提词后显示画面</span>
@@ -46,7 +50,7 @@
             <strong id="remainingTime">--:--</strong>
           </div>
         </div>
-        <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+        <div id="progressTrack" class="progress-track" role="slider" tabindex="0" aria-label="拖动调整进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progressFill" class="progress-fill"></div></div>
       </section>
 
       <section id="stageGate" class="stage-gate" hidden>
@@ -60,6 +64,7 @@
         <button id="playBtn" class="btn btn-play" type="button">▶ 开始</button>
         <button id="restartBtn" class="btn btn-ghost" type="button">↺ 重来</button>
         <button id="mirrorBtn" class="btn btn-ghost" type="button" aria-pressed="false">镜像</button>
+        <button id="eyeLineBtn" class="btn btn-ghost" type="button" aria-pressed="false">眼线</button>
       </section>
 
       <section class="card">
@@ -114,6 +119,13 @@
         </div>
       </section>
 
+      <section class="card import-card">
+        <div class="card-head"><h2>导入文稿</h2></div>
+        <button id="importBtn" class="btn btn-ghost" type="button">选择 txt / rtf / docx</button>
+        <input id="importFile" type="file" accept=".txt,.rtf,.docx" hidden>
+        <p class="hint">旧版 .doc 请先在 Word 中另存为 .docx。</p>
+      </section>
+
       <p class="footnote">手机与平板需在同一 Wi-Fi / 热点；控制数据只在局域网内传输，不经过互联网。</p>
       </div>
     </main>
@@ -132,6 +144,7 @@
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
   <button id="immersiveExit" class="immersive-exit" type="button" hidden>退出沉浸</button>
 
-  <script src="remote.js?v=1216"></script>
+  <script src="vendor/mammoth.browser.min.js"></script>
+  <script src="remote.js?v=1300"></script>
 </body>
 </html>

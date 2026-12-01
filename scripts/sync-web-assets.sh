@@ -15,6 +15,7 @@ cp "$ROOT/voice.js" "$DEST/"
 cp "$ROOT/app.js" "$DEST/"
 cp "$ROOT/manifest.json" "$DEST/"
 cp -R "$ROOT/icons" "$DEST/icons"
+cp -R "$ROOT/vendor" "$DEST/vendor"
 cp -R "$ROOT/remote" "$DEST/remote"
 
 # 打包进 APK 的页面资源不得依赖网络。

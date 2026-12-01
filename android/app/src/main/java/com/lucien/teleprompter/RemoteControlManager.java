@@ -207,6 +207,18 @@ public class RemoteControlManager {
         return stateJson.get();
     }
 
+    public void importText(String text) {
+        if (text == null) return;
+        final String quoted = org.json.JSONObject.quote(text);
+        webView.post(() -> {
+            try {
+                webView.evaluateJavascript(
+                    "window.TeleprompterRemote&&window.TeleprompterRemote.importText("
+                        + quoted + ");", null);
+            } catch (Exception ignored) {}
+        });
+    }
+
     public void setScript(String text) {
         script = text == null ? "" : text;
     }

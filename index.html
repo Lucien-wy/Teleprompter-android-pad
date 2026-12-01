@@ -32,7 +32,7 @@
         <span class="stats-sep" aria-hidden="true">·</span>
         <span id="estimate">预计 00:00</span>
         <span class="stats-sep" aria-hidden="true">·</span>
-        <span class="app-version">V1.2.16</span>
+        <span class="app-version">V1.3.0</span>
       </div>
     </header>
 
@@ -50,6 +50,9 @@
           <span id="saveState">文本自动保存在本机浏览器</span>
           <div class="editor-actions">
             <button id="remoteBtn" class="btn btn-ghost btn-compact" type="button">手机遥控</button>
+            <button id="scanRemoteBtn" class="btn btn-ghost btn-compact" type="button" hidden>扫码遥控</button>
+            <button id="importBtn" class="btn btn-ghost btn-compact" type="button">导入文档</button>
+            <input id="importFile" type="file" accept=".txt,.rtf,.docx" hidden>
             <button id="pasteBtn" class="btn btn-ghost btn-compact" type="button">粘贴</button>
             <button id="clearBtn" class="btn btn-ghost btn-danger btn-compact" type="button">清空</button>
           </div>
@@ -91,6 +94,11 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <div id="eyeLine" class="eye-line" hidden aria-hidden="true">
+      <div class="eye-line-bar"></div>
+      <button id="eyeLineHandle" class="eye-line-handle" type="button" aria-label="拖动眼线"></button>
     </div>
 
     <div id="statusBadge" class="status-badge">点击屏幕开始</div>
@@ -145,6 +153,7 @@
         <div class="ctrl-buttons">
           <button id="colorBtn" class="btn-icon" type="button" aria-expanded="false" aria-controls="colorPanel">颜色</button>
           <button id="mirrorBtn" class="btn-icon" type="button" aria-pressed="false">镜像</button>
+          <button id="eyeLineBtn" class="btn-icon" type="button" aria-pressed="false">眼线</button>
           <button id="restartBtn" class="btn-icon" type="button">重来</button>
           <button id="remoteStageBtn" class="btn-icon" type="button">遥控</button>
           <button id="hideControlsBtn" class="btn-icon" type="button">隐藏</button>
@@ -187,6 +196,7 @@
 
   <script src="core.js"></script>
   <script src="voice.js"></script>
+  <script src="vendor/mammoth.browser.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
