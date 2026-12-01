@@ -65,6 +65,9 @@
     fontUp: byId('fontUp'),
     fontValue: byId('fontValue'),
     speedRange: byId('speedRange'),
+    speedDown: byId('speedDown'),
+    speedUp: byId('speedUp'),
+    controlsGrip: byId('controlsGrip'),
     speedValue: byId('speedValue'),
     lineHeightRange: byId('lineHeightRange'),
     lineHeightValue: byId('lineHeightValue'),
@@ -641,7 +644,7 @@
 
   function promptManualPaste() {
     els.scriptInput.focus();
-    showToast('浏览器不允许直接读取剪贴板，请长按编辑区选择「粘贴」', 3800);
+    showToast('请长按编辑区，在系统菜单里选择「粘贴」', 2800);
   }
 
   function handlePasteClick() {
@@ -660,6 +663,13 @@
       } catch (err) {
         // 继续尝试浏览器 Clipboard API。
       }
+    }
+
+    if (nativeBridge && typeof nativeBridge.pasteDirect === 'function') {
+      try {
+        els.scriptInput.focus();
+        if (nativeBridge.pasteDirect()) return;
+      } catch (e) {}
     }
 
     var supported = window.isSecureContext &&
@@ -1777,6 +1787,16 @@
       setCpm(Number(els.speedRange.value));
     });
 
+    els.speedDown.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setCpm(state.settings.cpm - C.LIMITS.cpm.step);
+    });
+
+    els.speedUp.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setCpm(state.settings.cpm + C.LIMITS.cpm.step);
+    });
+
     els.lineHeightRange.addEventListener('input', function () {
       setLineHeight(Number(els.lineHeightRange.value));
     });
@@ -1852,6 +1872,30 @@
       els.remoteStageBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         showRemotePanel();
+      });
+    }
+
+    if (els.controlsGrip) {
+      var gripStartY = null;
+      els.controlsGrip.addEventListener('pointerdown', function (e) {
+        gripStartY = e.clientY;
+        try { els.controlsGrip.setPointerCapture(e.pointerId); } catch (err) {}
+        e.stopPropagation();
+      });
+      els.controlsGrip.addEventListener('pointermove', function (e) {
+        if (gripStartY === null) return;
+        if (e.clientY - gripStartY > 34) {
+          gripStartY = null;
+          hideControls();
+        }
+        e.stopPropagation();
+      });
+      els.controlsGrip.addEventListener('pointerup', function (e) {
+        gripStartY = null;
+        e.stopPropagation();
+      });
+      els.controlsGrip.addEventListener('pointercancel', function () {
+        gripStartY = null;
       });
     }
 
@@ -2053,6 +2097,13 @@
       });
     }
 
+    window.TeleprompterPaste = {
+      receive: function (text) {
+        if (!text) return;
+        insertTextAtCursor(String(text));
+        showToast('已粘贴 ' + C.countChars(text) + ' 个字符');
+      }
+    };
     window.TeleprompterDocumentReceiver = {
       receive: receiveNativeDocument
     };

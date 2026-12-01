@@ -7,10 +7,14 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -58,61 +62,81 @@ public class RemoteControlDialog {
     public void show() {
         boolean connected = manager.isClientActive();
         List<String> urls = manager.getUrls();
-        String primaryUrl = urls.isEmpty() ? null : urls.get(0);
+        final String primaryUrl = urls.isEmpty() ? null : urls.get(0);
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(20);
-        root.setPadding(pad, dp(8), pad, dp(18));
+        int pad = dp(22);
+        root.setPadding(pad, dp(22), pad, dp(18));
+        root.setBackground(roundRect(0xFFF8F6F1, 24));
 
-        TextView intro = new TextView(activity);
-        intro.setText(connected
-            ? "遥控端已连接，手机正在控制平板。需要断开时点下面的「停止遥控」。"
-            : "手机与平板连接同一 Wi-Fi 或手机热点后，用手机相机扫码；也可以手动打开下面的地址并输入 PIN。");
-        intro.setTextSize(14);
-        intro.setLineSpacing(dp(3), 1f);
-        root.addView(intro, matchWrap());
+        TextView title = new TextView(activity);
+        title.setText(connected ? "手机遥控 · 已连接" : "手机遥控");
+        title.setTextSize(21);
+        title.setTextColor(0xFF18212C);
+        title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
+        root.addView(title, matchWrap());
 
-        TextView pinLabel = new TextView(activity);
+        TextView sub = new TextView(activity);
+        sub.setText(connected
+            ? "手机正在控制平板，需要断开时点「停止遥控」。"
+            : "手机和平板连接同一 Wi-Fi 或热点后，扫码即可开始遥控。");
+        sub.setTextSize(13);
+        sub.setTextColor(0xFF6F7784);
+        sub.setLineSpacing(dp(3), 1f);
+        sub.setPadding(0, dp(6), 0, dp(16));
+        root.addView(sub, matchWrap());
+
         String pin = manager.getPin();
-        pinLabel.setText(connected ? "遥控端已连接" : "PIN  " + (pin == null ? "----" : pin));
-        pinLabel.setTextSize(30);
+        TextView pinLabel = new TextView(activity);
+        pinLabel.setText(connected ? "已连接" : (pin == null ? "----" : pin));
+        pinLabel.setTextSize(connected ? 22 : 30);
         pinLabel.setGravity(Gravity.CENTER);
-        pinLabel.setPadding(0, dp(18), 0, dp(14));
-        pinLabel.setTypeface(android.graphics.Typeface.MONOSPACE,
-            android.graphics.Typeface.BOLD);
-        root.addView(pinLabel, matchWrap());
+        pinLabel.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+        pinLabel.setTextColor(0xFF18212C);
+        pinLabel.setPadding(dp(14), dp(12), dp(14), dp(12));
+        pinLabel.setBackground(roundRect(0xFFE9EFF4, 14));
+        LinearLayout.LayoutParams pinParams = matchWrap();
+        pinParams.setMargins(0, 0, 0, dp(12));
+        root.addView(pinLabel, pinParams);
 
         ImageView qrView = new ImageView(activity);
         qrView.setScaleType(ImageView.ScaleType.FIT_CENTER);
         qrView.setBackgroundColor(Color.WHITE);
-        qrView.setPadding(dp(10), dp(10), dp(10), dp(10));
+        qrView.setPadding(dp(8), dp(8), dp(8), dp(8));
+        LinearLayout qrCard = new LinearLayout(activity);
+        qrCard.setGravity(Gravity.CENTER);
+        qrCard.setPadding(dp(8), dp(8), dp(8), dp(8));
+        qrCard.setBackground(roundRect(Color.WHITE, 16));
         LinearLayout.LayoutParams qrParams =
-            new LinearLayout.LayoutParams(dp(240), dp(240));
+            new LinearLayout.LayoutParams(dp(228), dp(228));
         qrParams.gravity = Gravity.CENTER_HORIZONTAL;
         qrView.setLayoutParams(qrParams);
+        qrCard.addView(qrView);
+        LinearLayout.LayoutParams cardParams = matchWrap();
+        cardParams.gravity = Gravity.CENTER_HORIZONTAL;
+        cardParams.setMargins(0, 0, 0, dp(12));
         if (connected || primaryUrl == null) {
-            qrView.setVisibility(View.GONE);
+            qrCard.setVisibility(View.GONE);
         } else {
             String qrContent = primaryUrl + (primaryUrl.contains("?") ? "&" : "?")
                 + "pin=" + (pin == null ? "" : pin);
             Bitmap qr = makeQr(qrContent);
             if (qr != null) {
                 qrView.setImageBitmap(qr);
-            } else {
-                qrView.setVisibility(View.GONE);
+                root.addView(qrCard, cardParams);
             }
         }
-        root.addView(qrView);
 
         TextView address = new TextView(activity);
-        address.setTextSize(13);
+        address.setTextSize(12);
+        address.setTextColor(0xFF6F7784);
         address.setTextIsSelectable(true);
-        address.setPadding(0, dp(12), 0, dp(4));
+        address.setPadding(0, dp(2), 0, dp(10));
         if (urls.isEmpty()) {
             address.setText("未检测到局域网 IP。请先把平板连接到手机热点或同一 Wi-Fi，再重新打开此面板。");
         } else {
-            StringBuilder builder = new StringBuilder("在手机浏览器打开：\n");
+            StringBuilder builder = new StringBuilder("浏览器地址（也可在电脑浏览器打开）：\n");
             for (int i = 0; i < urls.size(); i++) {
                 builder.append(urls.get(i));
                 if (i < urls.size() - 1) builder.append('\n');
@@ -123,11 +147,10 @@ public class RemoteControlDialog {
 
         LinearLayout actions = new LinearLayout(activity);
         actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.END);
-        actions.setPadding(0, dp(16), 0, 0);
+        actions.setGravity(Gravity.CENTER);
+        actions.setPadding(0, dp(6), 0, 0);
 
-        Button copy = new Button(activity);
-        copy.setText("复制地址");
+        Button copy = styledButton("复制地址", 0xFFE9EDF1, 0xFF263241);
         copy.setEnabled(primaryUrl != null);
         copy.setOnClickListener(v -> {
             if (primaryUrl == null) return;
@@ -139,16 +162,14 @@ public class RemoteControlDialog {
             }
         });
 
-        Button stop = new Button(activity);
-        stop.setText("停止遥控");
+        Button stop = styledButton("停止遥控", 0xFFF6E4E2, 0xFFA64B4B);
         stop.setOnClickListener(v -> {
             manager.disable();
             Toast.makeText(activity, "手机遥控已停止", Toast.LENGTH_SHORT).show();
             if (dialog != null) dialog.dismiss();
         });
 
-        Button close = new Button(activity);
-        close.setText("关闭");
+        Button close = styledButton("关闭", 0xFFE9EDF1, 0xFF263241);
         close.setOnClickListener(v -> {
             if (dialog != null) dialog.dismiss();
         });
@@ -159,10 +180,10 @@ public class RemoteControlDialog {
         root.addView(actions, matchWrap());
 
         ScrollView scroll = new ScrollView(activity);
+        scroll.setFillViewport(true);
         scroll.addView(root);
 
-        dialog = new AlertDialog.Builder(activity, android.R.style.Theme_Material_Dialog_Alert)
-            .setTitle(connected ? "手机遥控 · 已连接" : "手机遥控")
+        dialog = new AlertDialog.Builder(activity, android.R.style.Theme_Material_Light_Dialog_Alert)
             .setView(scroll)
             .setCancelable(true)
             .create();
@@ -171,9 +192,35 @@ public class RemoteControlDialog {
             manager.restoreFullscreen();
         });
         dialog.show();
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int width = activity.getResources().getDisplayMetrics().widthPixels;
+            window.setLayout((int) (width * 0.92), WindowManager.LayoutParams.WRAP_CONTENT);
+        }
         if (!connected) {
             handler.postDelayed(connectionCheck, 500);
         }
+    }
+
+    private Button styledButton(String text, int background, int foreground) {
+        Button button = new Button(activity);
+        button.setText(text);
+        button.setTextSize(13);
+        button.setAllCaps(false);
+        button.setTextColor(foreground);
+        button.setMinHeight(0);
+        button.setMinWidth(0);
+        button.setPadding(dp(8), 0, dp(8), 0);
+        button.setBackground(roundRect(background, 12));
+        return button;
+    }
+
+    private GradientDrawable roundRect(int color, int radiusDp) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radiusDp));
+        return drawable;
     }
 
     private LinearLayout.LayoutParams matchWrap() {

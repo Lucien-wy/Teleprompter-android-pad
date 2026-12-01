@@ -13,6 +13,7 @@
   <div class="app">
     <header class="topbar">
       <div class="brand">
+        <img src="icon.png" class="remote-app-icon" alt="">
         <span id="connDot" class="conn-dot" aria-hidden="true"></span>
         <span>提词器遥控</span>
       </div>
@@ -76,8 +77,9 @@
       <section class="params-panel">
         <div class="panel-head"><h2>参数</h2><span>实时同步</span></div>
 
-        <div class="param-row">
+        <div class="param-row has-step">
           <span class="param-label">速度</span>
+          <button id="cpmDown" class="btn-step-mini" type="button" aria-label="减慢速度">−</button>
           <div class="param-control">
             <div id="cpmSlider" class="slider" role="slider" tabindex="0" aria-label="滚动速度" aria-valuemin="80" aria-valuemax="600" aria-valuenow="280">
               <div class="slider-rail"><div class="slider-fill"></div></div>
@@ -85,12 +87,12 @@
             </div>
             <output id="cpmValue" class="param-value">280 字/分</output>
           </div>
-          <button id="cpmDown" class="hidden-step" type="button" aria-label="减慢速度">−</button>
-          <button id="cpmUp" class="hidden-step" type="button" aria-label="加快速度">＋</button>
+          <button id="cpmUp" class="btn-step-mini" type="button" aria-label="加快速度">＋</button>
         </div>
 
-        <div class="param-row">
+        <div class="param-row has-step">
           <span class="param-label">字号</span>
+          <button id="fontDown" class="btn-step-mini" type="button" aria-label="减小字号">A−</button>
           <div class="param-control">
             <div id="fontSlider" class="slider" role="slider" tabindex="0" aria-label="字号" aria-valuemin="100" aria-valuemax="300" aria-valuenow="100">
               <div class="slider-rail"><div class="slider-fill"></div></div>
@@ -98,8 +100,7 @@
             </div>
             <output id="fontValue" class="param-value">100 px</output>
           </div>
-          <button id="fontDown" class="hidden-step" type="button" aria-label="减小字号">A−</button>
-          <button id="fontUp" class="hidden-step" type="button" aria-label="增大字号">A＋</button>
+          <button id="fontUp" class="btn-step-mini" type="button" aria-label="增大字号">A＋</button>
         </div>
 
         <div class="param-row">

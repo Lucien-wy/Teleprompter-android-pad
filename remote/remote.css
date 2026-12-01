@@ -395,3 +395,26 @@ html.is-immersive .app { padding-top: max(10px, calc(env(safe-area-inset-top, 0p
 }
 
 .preview-eye-line-shape { background: rgba(224, 182, 90, 0.6); }
+
+/* ==================== V1.5.1 遥控修正 ==================== */
+
+.topbar .brand::before { display: none; }
+.remote-app-icon {
+  width: 30px; height: 30px; flex: none; border-radius: 9px;
+  object-fit: cover; border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.param-row.has-step { grid-template-columns: 40px 26px minmax(0, 1fr) 26px; }
+.btn-step-mini {
+  width: 26px; height: 26px; min-height: 0; padding: 0;
+  border-radius: 7px; border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.045); color: #aeb6c1;
+  font-size: 12px; line-height: 1; flex: none;
+}
+.btn-step-mini:active { color: #e2c98f; background: rgba(224,182,90,.12); }
+.remote-script-input { min-height: 120px; }
+.preview-wrap::before, .preview-wrap::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 34px;
+  z-index: 4; pointer-events: none;
+}
+.preview-wrap::before { top: 0; background: linear-gradient(to bottom, #000 0%, rgba(0,0,0,.7) 25%, transparent 100%); }
+.preview-wrap::after { bottom: 0; background: linear-gradient(to top, #000 0%, rgba(0,0,0,.7) 25%, transparent 100%); }

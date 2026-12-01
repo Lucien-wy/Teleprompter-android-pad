@@ -1452,3 +1452,72 @@ body {
   .ctrl-label { display: none; }
   .ctrl-value { min-width: 34px; }
 }
+
+/* ==================== V1.5.1 舞台控制坞修正 ==================== */
+
+.controls-grip {
+  width: 38px; height: 4px; margin: 0 auto 9px;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.22);
+  cursor: grab; touch-action: none;
+}
+.controls-grip:active { background: rgba(255, 255, 255, 0.4); }
+
+.ctrl-group .btn-stepper {
+  width: 25px; height: 25px; min-height: 0; padding: 0;
+  border-radius: 7px; font-size: 11px; flex: none;
+}
+.ctrl-group .ctrl-value-wide { min-width: 58px; }
+
+.ctrl-buttons .btn-icon { font-size: 10px; }
+.ctrl-buttons .ctrl-btn-icon { width: 13px; height: 13px; }
+.ctrl-buttons .ctrl-btn-icon svg { width: 13px; height: 13px; }
+
+@media (max-width: 900px) {
+  .controls-main { flex-wrap: nowrap; }
+  .ctrl-group { order: 1; flex: 1 1 auto; flex-basis: auto; max-width: none; }
+  .ctrl-buttons { order: 2; flex: none; }
+}
+@media (max-width: 700px) {
+  .ctrl-buttons { font-size: 9.5px; }
+}
+
+/* ==================== V1.5.1 主入口对比与标题修正 ==================== */
+
+body {
+  background:
+    radial-gradient(760px 460px at -8% -10%, rgba(220, 229, 238, 0.95), transparent 62%),
+    radial-gradient(680px 420px at 108% 4%, rgba(244, 235, 220, 0.9), transparent 58%),
+    linear-gradient(145deg, #efede7 0%, #e9eff4 52%, #e3ebf2 100%);
+}
+.brand-text h1 {
+  font-family: "Songti SC", "Noto Serif SC", "STSong", serif;
+  font-weight: 800;
+  -webkit-text-stroke: 0.35px #18212c;
+  font-size: 25px;
+}
+.editor-pane, .history-pane {
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(24, 33, 44, 0.14);
+  box-shadow: 0 12px 34px rgba(27, 40, 54, 0.09);
+}
+.doc-stats { background: rgba(255, 255, 255, 0.78); border-color: rgba(24,33,44,.12); }
+.btn-remote-control {
+  background: #deebf1; border-color: #b7ccd7; color: #244b5d;
+}
+.btn-remote-scan {
+  background: #f1e5d0; border-color: #d7c2a0; color: #634f2e;
+}
+.btn-remote-control .btn-remote-icon { background: rgba(255,255,255,.65); }
+.btn-remote-scan .btn-remote-icon { background: rgba(255,255,255,.65); }
+
+/* V1.5.1 refinements */
+body {
+  background:
+    radial-gradient(760px 460px at -8% -10%, rgba(216, 226, 236, 0.95), transparent 62%),
+    radial-gradient(680px 420px at 108% 4%, rgba(241, 231, 214, 0.9), transparent 58%),
+    linear-gradient(145deg, #ece9e2 0%, #e5edf3 52%, #dee8ef 100%);
+}
+.btn-remote-control { background: #d5e5ed; }
+.btn-remote-scan { background: #eddfc8; }
+.ctrl-group .btn-stepper { min-width: 25px; width: 25px; }
+.ctrl-buttons .btn-icon { font-size: 11px; }

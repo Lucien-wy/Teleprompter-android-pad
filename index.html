@@ -32,7 +32,7 @@
         <span class="stats-sep" aria-hidden="true">·</span>
         <span id="estimate">预计 00:00</span>
         <span class="stats-sep" aria-hidden="true">·</span>
-        <span class="app-version">V1.5.0</span>
+        <span class="app-version">V1.5.1</span>
       </div>
     </header>
 
@@ -143,6 +143,7 @@
     </div>
 
     <div id="controls" class="controls">
+      <div id="controlsGrip" class="controls-grip" role="button" tabindex="0" aria-label="下滑隐藏控件"></div>
       <div class="controls-main">
         <button id="playBtn" class="btn-round btn-play" type="button" aria-label="播放">▶</button>
 
@@ -156,7 +157,9 @@
           </div>
           <div class="ctrl-line">
             <span class="ctrl-label">速度</span>
+            <button id="speedDown" class="btn-icon btn-stepper" type="button" aria-label="减慢速度">−</button>
             <input id="speedRange" class="range" type="range" min="80" max="600" step="10" value="280" aria-label="滚动速度">
+            <button id="speedUp" class="btn-icon btn-stepper" type="button" aria-label="加快速度">＋</button>
             <output id="speedValue" class="ctrl-value ctrl-value-wide" for="speedRange">280 字/分</output>
           </div>
           <div class="ctrl-line">

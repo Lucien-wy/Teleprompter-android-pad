@@ -4,13 +4,13 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
-import android.net.Uri;
-import android.provider.OpenableColumns;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.provider.OpenableColumns;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.JsResult;
@@ -133,38 +133,50 @@ public class MainActivity extends Activity {
             @Override
             public boolean onJsConfirm(WebView view, String url, String message,
                                        final JsResult result) {
-                new AlertDialog.Builder(MainActivity.this)
+                String title = message != null && message.contains("清空")
+                    ? "清空提词稿？" : "请确认";
+                String positive = message != null && message.contains("清空")
+                    ? "清空" : "确定";
+                AlertDialog dialog = new AlertDialog.Builder(MainActivity.this,
+                    android.R.style.Theme_Material_Light_Dialog_Alert)
+                    .setTitle(title)
                     .setMessage(message)
-                    .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    .setPositiveButton(positive, (d, which) -> {
                         result.confirm();
                         requestFullscreen();
                     })
-                    .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
+                    .setNegativeButton("取消", (d, which) -> {
                         result.cancel();
                         requestFullscreen();
                     })
-                    .setOnCancelListener(dialog -> {
+                    .setOnCancelListener(d -> {
                         result.cancel();
                         requestFullscreen();
                     })
-                    .show();
+                    .create();
+                styleDialog(dialog, 0xFFA64B4B);
+                dialog.show();
                 return true;
             }
 
             @Override
             public boolean onJsAlert(WebView view, String url, String message,
                                      final JsResult result) {
-                new AlertDialog.Builder(MainActivity.this)
+                AlertDialog dialog = new AlertDialog.Builder(MainActivity.this,
+                    android.R.style.Theme_Material_Light_Dialog_Alert)
+                    .setTitle("提示")
                     .setMessage(message)
-                    .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    .setPositiveButton("知道了", (d, which) -> {
                         result.confirm();
                         requestFullscreen();
                     })
-                    .setOnCancelListener(dialog -> {
+                    .setOnCancelListener(d -> {
                         result.cancel();
                         requestFullscreen();
                     })
-                    .show();
+                    .create();
+                styleDialog(dialog, 0xFF18212C);
+                dialog.show();
                 return true;
             }
 
@@ -175,7 +187,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        webView.addJavascriptInterface(new ClipboardBridge(this), "TeleprompterAndroid");
+        webView.addJavascriptInterface(new ClipboardBridge(this, webView), "TeleprompterAndroid");
         webView.addJavascriptInterface(new StorageBridge(this), "TeleprompterStorage");
         webView.addJavascriptInterface(new ScanBridge(this), "TeleprompterScanner");
         webView.addJavascriptInterface(new DocumentPickerBridge(this), "TeleprompterDocumentPicker");
@@ -319,6 +331,33 @@ public class MainActivity extends Activity {
                     "读取文档失败，请换一个文件", Toast.LENGTH_LONG).show());
             }
         }).start();
+    }
+
+    private void styleDialog(AlertDialog dialog, int positiveColor) {
+        dialog.setOnShowListener(d -> {
+            Window window = dialog.getWindow();
+            if (window != null) {
+                GradientDrawable bg = new GradientDrawable();
+                bg.setColor(0xFFF8F6F1);
+                bg.setCornerRadius(dp(22));
+                window.setBackgroundDrawable(bg);
+                int width = getResources().getDisplayMetrics().widthPixels;
+                window.setLayout((int) (width * 0.88),
+                    WindowManager.LayoutParams.WRAP_CONTENT);
+            }
+            if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null) {
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(positiveColor);
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setAllCaps(false);
+            }
+            if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null) {
+                dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(0xFF5F6875);
+                dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setAllCaps(false);
+            }
+        });
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     @Override
