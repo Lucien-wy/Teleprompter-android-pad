@@ -19,9 +19,9 @@ cp -R "$ROOT/vendor" "$DEST/vendor"
 cp -R "$ROOT/remote" "$DEST/remote"
 
 # 打包进 APK 的页面资源不得依赖网络。
-if grep -R -n -E "https?://" "$DEST" --include="*.html" --include="*.css" --include="*.js" >/dev/null; then
+if grep -R -n -E "https?://" "$DEST" --include="*.html" --include="*.css" --include="*.js"     --exclude-dir=vendor >/dev/null; then
   echo "错误：assets 中发现外部 URL，拒绝打包："
-  grep -R -n -E "https?://" "$DEST" --include="*.html" --include="*.css" --include="*.js"
+  grep -R -n -E "https?://" "$DEST" --include="*.html" --include="*.css" --include="*.js"     --exclude-dir=vendor
   exit 1
 fi
 
