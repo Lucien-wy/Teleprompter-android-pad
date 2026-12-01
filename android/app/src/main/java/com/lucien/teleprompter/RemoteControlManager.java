@@ -370,6 +370,13 @@ public class RemoteControlManager {
                 NetworkInterface iface = interfaces.nextElement();
                 if (iface == null || !iface.isUp() || iface.isLoopback()) continue;
                 String name = iface.getName() == null ? "" : iface.getName();
+                String lower = name.toLowerCase(Locale.ROOT);
+                if (lower.startsWith("tun") || lower.startsWith("tap")
+                    || lower.startsWith("ppp") || lower.startsWith("rmnet")
+                    || lower.startsWith("ccmni") || lower.startsWith("clat")
+                    || lower.startsWith("dummy") || lower.startsWith("p2p")
+                    || lower.startsWith("v4-") || lower.startsWith("ip6tnl")
+                    || lower.startsWith("sit")) continue;
                 for (InterfaceAddress address : iface.getInterfaceAddresses()) {
                     if (address == null) continue;
                     InetAddress ip = address.getAddress();
@@ -387,8 +394,10 @@ public class RemoteControlManager {
             .thenComparing(e -> e.name)
             .thenComparing(e -> e.ip));
 
+        boolean hasLanInterface = !entries.isEmpty() && priority(entries.get(0).name) < 4;
         Set<String> unique = new LinkedHashSet<>();
         for (IpEntry entry : entries) {
+            if (hasLanInterface && priority(entry.name) >= 4) continue;
             unique.add(entry.ip);
         }
         return new ArrayList<>(unique);

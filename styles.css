@@ -1728,3 +1728,51 @@ body { background-attachment: fixed; }
   .ctrl-value { min-width: 0; width: 40px; }
   .ctrl-value-wide { min-width: 0; width: 52px; }
 }
+
+/* ==================== V1.5.4 手机标题/统计/快捷按钮 ==================== */
+
+.brand-mark-img {
+  object-fit: cover; background: transparent;
+  border-radius: 12px; box-shadow: 0 6px 16px rgba(24,33,44,.16);
+}
+.brand-eyebrow {
+  display: none;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 8.5px; letter-spacing: 0.22em; color: #8a929f;
+  margin-bottom: 2px;
+}
+@media (max-width: 700px) {
+  .brand-eyebrow { display: block; }
+  .brand-text h1 { font-size: 23px; line-height: 1.1; }
+  .footer-stats-slot .doc-stats {
+    padding: 8px 14px;
+    border: 1px solid #ffffff;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 5px 16px rgba(24, 33, 44, 0.08);
+    color: #5f6975;
+    font-size: 12.5px;
+    gap: 7px;
+  }
+  .footer-stats-slot .doc-stats .stats-sep { opacity: 0.5; }
+  .footer-stats-slot .doc-stats .app-version { color: #6b7685; }
+}
+
+/* quick rails align with rendered text side margin, symmetric on both sides */
+.quick-left {
+  left: max(4px, calc(var(--stage-side-margin, 5%) - 52px));
+}
+.quick-right {
+  right: max(4px, calc(var(--stage-side-margin, 5%) - 52px));
+}
+
+/* drag handle pure white, all sizes */
+.controls-grip { background: #ffffff; opacity: 0.95; }
+
+@media (max-width: 1000px) {
+  .quick-group { width: 36px; padding: 4px 3px; gap: 3px; }
+  .quick-left { left: max(2px, calc(var(--stage-side-margin, 5%) - 42px)); }
+  .quick-right { right: max(2px, calc(var(--stage-side-margin, 5%) - 42px)); }
+  .quick-btn { width: 28px; height: 24px; font-size: 8.5px; }
+  .quick-value { font-size: 9px; }
+}

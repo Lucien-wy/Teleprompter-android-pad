@@ -136,12 +136,7 @@ public class RemoteControlDialog {
         if (urls.isEmpty()) {
             address.setText("未检测到局域网 IP。请先把平板连接到手机热点或同一 Wi-Fi，再重新打开此面板。");
         } else {
-            StringBuilder builder = new StringBuilder("浏览器地址（也可在电脑浏览器打开）：\n");
-            for (int i = 0; i < urls.size(); i++) {
-                builder.append(urls.get(i));
-                if (i < urls.size() - 1) builder.append('\n');
-            }
-            address.setText(builder.toString());
+            address.setText("浏览器地址（也可在电脑浏览器打开）：\n" + primaryUrl);
         }
         root.addView(address, matchWrap());
 
@@ -214,6 +209,9 @@ public class RemoteControlDialog {
         button.setMinWidth(0);
         button.setPadding(dp(8), 0, dp(8), 0);
         button.setBackground(roundRect(background, 12));
+        button.setElevation(0);
+        button.setStateListAnimator(null);
+        button.setIncludeFontPadding(false);
         return button;
     }
 
