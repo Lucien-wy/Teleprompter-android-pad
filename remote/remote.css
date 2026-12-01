@@ -111,24 +111,26 @@ html.is-immersive .topbar { display: none; }
 }
 .preview-wrap.is-seeking { cursor: grabbing; }
 .preview-eye-line {
-  position: absolute; left: 0; right: 0; height: 3px; z-index: 7;
+  position: absolute; left: 0; right: 0; height: 0; z-index: 7;
   pointer-events: none;
 }
-.preview-eye-line-bar {
-  position: absolute; left: 0; right: 32px; top: 0; height: 3px;
+.preview-eye-line-shape {
+  position: absolute; left: 0; right: 0; top: 0; height: 40px;
+  transform: translateY(-50%);
   background: rgba(255, 214, 10, 0.6);
+  clip-path: polygon(
+    0 calc(50% - 1.5px),
+    calc(100% - 32px) calc(50% - 1.5px),
+    100% 0,
+    100% 100%,
+    calc(100% - 32px) calc(50% + 1.5px),
+    0 calc(50% + 1.5px)
+  );
 }
 .preview-eye-handle {
-  position: absolute; right: 0; top: 50%; width: 62px; height: 62px;
+  position: absolute; right: 0; top: 0; width: 62px; height: 62px;
   margin-top: -31px; padding: 0; border: 0; background: transparent;
   pointer-events: auto; touch-action: none; cursor: grab;
-}
-.preview-eye-handle::before {
-  content: ""; position: absolute; right: 0; top: 50%;
-  transform: translateY(-50%);
-  border-top: 20px solid transparent;
-  border-bottom: 20px solid transparent;
-  border-right: 32px solid rgba(255, 214, 10, 0.6);
 }
 .preview-empty { color: var(--muted); text-align: center; display: grid; gap: 5px; padding: 20px; font-size: 14px; }
 .preview-empty strong { color: var(--text); font-size: 16px; }
