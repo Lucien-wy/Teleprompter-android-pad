@@ -107,7 +107,7 @@ V1.4.1 提供固定签名的 release APK，签名密钥只保存在本机 `.sign
 
 - 仓库：<https://github.com/Lucien-wy/Teleprompter-android-pad>
 - **本地 APK**：[dist/teleprompter-v1.4.1-release.apk](dist/teleprompter-v1.4.1-release.apk)
-- 本地 APK SHA-256：`448a9b0735010326f56602207ab5491241984c87e5652e7b43eb9aa085812164`
+- 本地 APK SHA-256：`ff49ab65bd1488942d134b46cfffb31723859d975b9147bef8f043e05c9b03d7`
 - 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
 - 包名/版本：`com.lucien.teleprompter` / versionCode 1053 / versionName 1.2.9
 - 权限：`android.permission.INTERNET`（仅本地监听）；无 `RECORD_AUDIO`、定位、存储权限
