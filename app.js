@@ -86,6 +86,8 @@
     scanRemoteBtn: byId('scanRemoteBtn'),
     importBtn: byId('importBtn'),
     importFile: byId('importFile'),
+    headerStatsSlot: byId('headerStatsSlot'),
+    footerStatsSlot: byId('footerStatsSlot'),
     remoteStageBtn: byId('remoteStageBtn'),
 
     quickControls: byId('quickControls'),
@@ -665,14 +667,8 @@
       }
     }
 
-    if (nativeBridge && typeof nativeBridge.pasteDirect === 'function') {
-      try {
-        els.scriptInput.focus();
-        if (nativeBridge.pasteDirect()) return;
-      } catch (e) {}
-    }
-
-    var supported = navigator.clipboard &&
+    var supported = window.isSecureContext &&
+      navigator.clipboard &&
       typeof navigator.clipboard.readText === 'function';
 
     if (!supported) {
@@ -2053,6 +2049,14 @@
     }
   }
 
+  function syncStatsPlacement() {
+    var stats = document.querySelector('.doc-stats');
+    if (!stats || !els.headerStatsSlot || !els.footerStatsSlot) return;
+    var mobile = window.matchMedia('(max-width: 700px)').matches;
+    var target = mobile ? els.footerStatsSlot : els.headerStatsSlot;
+    if (stats.parentElement !== target) target.appendChild(stats);
+  }
+
   /* ==================== 演示 / 调试模式 ==================== */
 
   function setupDemoMode() {
@@ -2127,13 +2131,6 @@
       });
     }
 
-    window.TeleprompterPaste = {
-      receive: function (text) {
-        if (!text) return;
-        insertTextAtCursor(String(text));
-        showToast('已粘贴 ' + C.countChars(text) + ' 个字符');
-      }
-    };
     window.TeleprompterDocumentReceiver = {
       receive: receiveNativeDocument
     };
@@ -2141,6 +2138,14 @@
       mergeNativeHistory: mergeNativeHistory
     };
     mergeNativeHistory();
+    syncStatsPlacement();
+    if (window.matchMedia) {
+      var statsMq = window.matchMedia('(max-width: 700px)');
+      var onStatsMq = function () { syncStatsPlacement(); };
+      if (statsMq.addEventListener) statsMq.addEventListener('change', onStatsMq);
+      else if (statsMq.addListener) statsMq.addListener(onStatsMq);
+      window.addEventListener('resize', syncStatsPlacement);
+    }
     window.TeleprompterRemote = {
       applyCommand: applyRemoteCommand,
       importText: function (text) {

@@ -188,7 +188,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        webView.addJavascriptInterface(new ClipboardBridge(this, webView), "TeleprompterAndroid");
+        webView.addJavascriptInterface(new ClipboardBridge(this), "TeleprompterAndroid");
         webView.addJavascriptInterface(new StorageBridge(this), "TeleprompterStorage");
         webView.addJavascriptInterface(new ScanBridge(this), "TeleprompterScanner");
         webView.addJavascriptInterface(new DocumentPickerBridge(this), "TeleprompterDocumentPicker");

@@ -1656,3 +1656,75 @@ body {
 @media (max-width: 700px) {
   .history-pane { height: 200px; }
 }
+
+/* ==================== V1.5.3 手机主界面底栏 ==================== */
+
+body { background-attachment: fixed; }
+.header-stats-slot { margin-left: auto; }
+.footer-stats-slot { display: none; }
+
+@media (max-width: 700px) {
+  .edit-view { background: transparent; }
+  .edit-view::before { opacity: 0.26; }
+  .edit-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    background: transparent;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  }
+  .edit-footer::before { display: none; }
+  .footer-stats-slot { display: block; }
+  .footer-stats-slot .doc-stats {
+    display: flex; width: 100%; justify-content: center; flex-wrap: wrap;
+    padding: 0; border: 0; background: transparent;
+    color: var(--edit-muted); font-size: 10px;
+  }
+  .header-stats-slot { display: none; }
+  .history-pane { height: 270px; }
+}
+
+/* ==================== V1.5.3 手机舞台适配 ==================== */
+
+.quick-left { left: max(2px, env(safe-area-inset-left, 0px)); }
+.quick-right { right: max(2px, env(safe-area-inset-right, 0px)); }
+
+@media (max-width: 1000px) {
+  .controls { left: 8px; right: 8px; }
+  .controls-main { gap: 10px; }
+  .ctrl-group { column-gap: 18px; row-gap: 4px; }
+  .ctrl-line { gap: 5px; min-height: 30px; }
+  .ctrl-label { width: 27px; font-size: 10.5px; }
+  .ctrl-value, .ctrl-value-wide { font-size: 10px; min-width: 40px; }
+  .ctrl-group .btn-stepper { width: 22px; height: 22px; min-width: 22px; font-size: 10px; }
+  .range { min-width: 36px; height: 24px; }
+  .ctrl-buttons { width: 280px; gap: 5px; }
+  .ctrl-buttons .btn-icon { font-size: 10.5px; height: 34px; min-height: 34px; }
+  .ctrl-btn-icon, .ctrl-btn-icon svg { width: 12px; height: 12px; }
+}
+@media (max-width: 760px) {
+  .ctrl-buttons { width: 156px; grid-template-columns: repeat(2, 1fr); }
+  .ctrl-label { display: none; }
+  .ctrl-group { column-gap: 12px; }
+}
+
+@media (max-width: 700px) {
+  .edit-footer { gap: 0; }
+  .footer-stats-slot {
+    position: fixed;
+    left: 0; right: 0;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+    display: flex; justify-content: center;
+    pointer-events: none;
+    z-index: 5;
+  }
+  .footer-stats-slot .doc-stats { width: auto; }
+}
+
+@media (max-width: 1000px) {
+  .ctrl-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ctrl-line { min-width: 0; }
+  .ctrl-line .range { min-width: 0; flex: 1 1 0; }
+  .ctrl-value { min-width: 0; width: 40px; }
+  .ctrl-value-wide { min-width: 0; width: 52px; }
+}

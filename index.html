@@ -27,12 +27,14 @@
           <p class="brand-sub">粘贴或输入提词稿，然后开始提词</p>
         </div>
       </div>
-      <div class="doc-stats" aria-live="polite">
-        <span id="charCount">0 字</span>
-        <span class="stats-sep" aria-hidden="true">·</span>
-        <span id="estimate">预计 00:00</span>
-        <span class="stats-sep" aria-hidden="true">·</span>
-        <span class="app-version">V1.5.2</span>
+      <div id="headerStatsSlot" class="header-stats-slot">
+        <div class="doc-stats" aria-live="polite">
+          <span id="charCount">0 字</span>
+          <span class="stats-sep" aria-hidden="true">·</span>
+          <span id="estimate">预计 00:00</span>
+          <span class="stats-sep" aria-hidden="true">·</span>
+          <span class="app-version">V1.5.3</span>
+        </div>
       </div>
     </header>
 
@@ -98,6 +100,7 @@
       <button id="startBtn" class="btn btn-primary btn-start" type="button" disabled>
         开始提词 <span aria-hidden="true">→</span>
       </button>
+      <div id="footerStatsSlot" class="footer-stats-slot"></div>
     </footer>
   </main>
 
