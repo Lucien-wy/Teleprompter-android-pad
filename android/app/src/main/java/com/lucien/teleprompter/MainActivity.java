@@ -21,8 +21,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
-import com.google.zxing.integration.android.IntentIntegrator;
-import com.google.zxing.integration.android.IntentResult;
 
 /**
  * 提词器 V1.0.0 的 Android WebView 壳。
@@ -42,6 +40,7 @@ public class MainActivity extends Activity {
     private RemoteControlManager remoteControlManager;
     private ValueCallback<Uri[]> filePathCallback;
     private static final int FILE_CHOOSER_REQUEST = 1001;
+    public static final int REQUEST_SCAN = 3001;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -268,9 +267,8 @@ public class MainActivity extends Activity {
             }
             return;
         }
-        IntentResult result = IntentIntegrator.parseActivityResult(requestCode, resultCode, data);
-        if (result == null) return;
-        String content = result.getContents();
+        if (requestCode != REQUEST_SCAN || resultCode != RESULT_OK || data == null) return;
+        String content = data.getStringExtra("url");
         if (content == null) return;
         try {
             Uri uri = Uri.parse(content);

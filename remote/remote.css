@@ -118,16 +118,16 @@ html.is-immersive .topbar { display: none; }
   background: #ffd60a; box-shadow: 0 0 0 1px rgba(0,0,0,.35);
 }
 .preview-eye-handle {
-  position: absolute; right: 0; top: 50%; width: 46px; height: 46px;
-  margin-top: -23px; padding: 0; border: 0; background: transparent;
+  position: absolute; right: 0; top: 50%; width: 62px; height: 62px;
+  margin-top: -31px; padding: 0; border: 0; background: transparent;
   pointer-events: auto; touch-action: none; cursor: grab;
 }
 .preview-eye-handle::before {
-  content: ""; position: absolute; right: 8px; top: 50%;
+  content: ""; position: absolute; right: 0; top: 50%;
   transform: translateY(-50%);
-  border-top: 13px solid transparent;
-  border-bottom: 13px solid transparent;
-  border-right: 20px solid #ffd60a;
+  border-top: 20px solid transparent;
+  border-bottom: 20px solid transparent;
+  border-right: 32px solid #ffd60a;
 }
 .preview-empty { color: var(--muted); text-align: center; display: grid; gap: 5px; padding: 20px; font-size: 14px; }
 .preview-empty strong { color: var(--text); font-size: 16px; }
@@ -144,7 +144,8 @@ html.is-immersive .topbar { display: none; }
   border-radius: var(--radius); background: rgba(255,255,255,.025); color: var(--muted); font-size: 13px;
 }
 .stage-gate strong { color: var(--text); font-size: 14px; }
-.control-grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; gap: 8px; }
+.control-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+#playBtn { grid-column: 1 / -1; }
 .btn {
   min-height: 50px; border: 1px solid transparent; border-radius: 13px; padding: 0 14px;
   background: var(--card-2); color: var(--text); font-weight: 650; cursor: pointer;
@@ -187,6 +188,7 @@ html.is-immersive .topbar { display: none; }
 .adv-row label { flex: none; width: 30px; color: var(--muted); font-size: 12px; }
 .adv-row output { flex: none; width: 42px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; }
 .adv-row .slider { flex: 1 1 auto; }
+.remote-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 .remote-script-input { width: 100%; min-height: 110px; resize: vertical; box-sizing: border-box; margin-bottom: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card-2); color: var(--text); font: inherit; }
 .import-card .hint { margin: 8px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
 .footnote { margin: 2px 4px 0; color: #71717a; font-size: 11.5px; line-height: 1.6; text-align: center; }
@@ -229,7 +231,7 @@ html.is-immersive .topbar { display: none; }
 }
 
 @media (max-width: 520px) {
-  .control-grid { grid-template-columns: 1.2fr 1fr 1fr; }
+  .control-grid { grid-template-columns: 1fr 1fr 1fr; }
   .btn { padding: 0 10px; font-size: 14px; }
   .status-row { align-items: flex-end; }
   .remaining strong { font-size: 18px; }

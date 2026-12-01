@@ -7,7 +7,7 @@
   <meta name="format-detection" content="telephone=no">
   <title>提词器 · 远程遥控</title>
   <link rel="icon" href="icon.png" type="image/png">
-  <link rel="stylesheet" href="remote.css?v=1300">
+  <link rel="stylesheet" href="remote.css?v=1303">
 </head>
 <body>
   <div class="app">
@@ -61,10 +61,10 @@
 
       <div class="control-column">
       <section id="controls" class="control-grid" aria-disabled="true">
-        <button id="playBtn" class="btn btn-play" type="button">▶ 开始</button>
         <button id="restartBtn" class="btn btn-ghost" type="button">↺ 重来</button>
         <button id="mirrorBtn" class="btn btn-ghost" type="button" aria-pressed="false">镜像</button>
         <button id="eyeLineBtn" class="btn btn-ghost" type="button" aria-pressed="false">眼线</button>
+        <button id="playBtn" class="btn btn-play" type="button">▶ 开始</button>
       </section>
 
       <section class="card">
@@ -123,8 +123,8 @@
         <div class="card-head"><h2>导入文稿</h2></div>
         <textarea id="remoteScriptInput" class="remote-script-input" placeholder="在这里输入或粘贴文稿，然后发送到平板……"></textarea>
         <button id="sendScriptBtn" class="btn btn-ghost" type="button">发送到平板</button>
-        <button id="importBtn" class="btn btn-ghost" type="button">选择 txt / rtf / doc / docx</button>
-        <input id="importFile" type="file" accept=".txt,.rtf,.docx,.doc" hidden>
+        <label id="importBtn" class="btn btn-ghost" for="importFile">选择 txt / rtf / doc / docx</label>
+        <input id="importFile" class="remote-file-input" type="file" accept=".txt,.rtf,.docx,.doc">
         <p class="hint">支持 txt / rtf / doc / docx。</p>
       </section>
 
@@ -148,6 +148,6 @@
 
   <script src="vendor/word-extractor.browser.js"></script>
   <script src="vendor/mammoth.browser.min.js"></script>
-  <script src="remote.js?v=1300"></script>
+  <script src="remote.js?v=1303"></script>
 </body>
 </html>

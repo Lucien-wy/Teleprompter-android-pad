@@ -1187,7 +1187,6 @@
         else showToast('文稿已发送到平板');
       }).catch(function (err) { showToast(err.message || '发送失败'); });
     });
-    els.importBtn.addEventListener('click', function () { els.importFile.click(); });
     els.importFile.addEventListener('change', function () {
       var file = els.importFile.files && els.importFile.files[0];
       els.importFile.value = '';

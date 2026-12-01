@@ -231,6 +231,10 @@ textarea {
   background: linear-gradient(to top, var(--edit-bg) 72%, rgba(245, 245, 247, 0));
 }
 
+.file-input {
+  position: absolute; width: 1px; height: 1px; opacity: 0;
+  overflow: hidden; pointer-events: none;
+}
 .btn-compact {
   min-height: 38px;
   padding: 0 12px;
@@ -327,16 +331,16 @@ textarea {
   background: #ffd60a; box-shadow: 0 0 0 1px rgba(0,0,0,.35);
 }
 .eye-line-handle {
-  position: absolute; right: 0; top: 50%; width: 46px; height: 46px;
-  margin-top: -23px; padding: 0; border: 0; background: transparent;
+  position: absolute; right: 0; top: 50%; width: 62px; height: 62px;
+  margin-top: -31px; padding: 0; border: 0; background: transparent;
   pointer-events: auto; touch-action: none; cursor: grab;
 }
 .eye-line-handle::before {
-  content: ""; position: absolute; right: 8px; top: 50%;
+  content: ""; position: absolute; right: 0; top: 50%;
   transform: translateY(-50%);
-  border-top: 13px solid transparent;
-  border-bottom: 13px solid transparent;
-  border-right: 20px solid #ffd60a;
+  border-top: 20px solid transparent;
+  border-bottom: 20px solid transparent;
+  border-right: 32px solid #ffd60a;
 }
 .progress-fill {
   height: 100%;
@@ -1000,7 +1004,32 @@ textarea {
     padding-left: 14px;
     padding-right: 14px;
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    position: sticky; bottom: 0; z-index: 3;
   }
+
+  html, body { overflow: auto; }
+  .edit-view { height: auto; min-height: 100dvh; }
+  .edit-header { flex-wrap: wrap; gap: 6px 10px; }
+  .doc-stats { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .editor-wrap { flex: none; padding-bottom: 8px; }
+  .editor-pane { flex: none; }
+  .script-input {
+    height: 38vh; min-height: 220px; max-height: 360px;
+    font-size: 16px; line-height: 1.65;
+  }
+  .editor-toolbar {
+    flex-direction: column; align-items: stretch; gap: 8px;
+  }
+  .editor-toolbar #saveState {
+    order: 2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .editor-actions { flex-wrap: wrap; width: 100%; gap: 6px; }
+  .editor-actions .btn-compact {
+    flex: 1 1 calc(33.333% - 6px); min-width: 0;
+    white-space: nowrap; padding: 0 8px; font-size: 13px;
+  }
+  .history-pane { flex: none; min-height: 210px; max-height: 38vh; }
+  .history-list { overflow-y: auto; }
 
   .remaining-time { font-size: 20px; }
 

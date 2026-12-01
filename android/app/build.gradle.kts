@@ -21,8 +21,8 @@ android {
         applicationId = "com.lucien.teleprompter"
         minSdk = 26
         targetSdk = 34
-        versionCode = (System.getenv("VERSION_CODE") ?: "126").toInt()
-        versionName = System.getenv("VERSION_NAME") ?: "1.3.2"
+        versionCode = (System.getenv("VERSION_CODE") ?: "127").toInt()
+        versionName = System.getenv("VERSION_NAME") ?: "1.3.3"
     }
 
     signingConfigs {
@@ -58,5 +58,8 @@ android {
 dependencies {
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("com.google.zxing:core:3.5.3")
-    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+    implementation("androidx.camera:camera-core:1.4.1")
+    implementation("androidx.camera:camera-camera2:1.4.1")
+    implementation("androidx.camera:camera-lifecycle:1.4.1")
+    implementation("androidx.camera:camera-view:1.4.1")
 }

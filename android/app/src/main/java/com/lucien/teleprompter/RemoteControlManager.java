@@ -274,10 +274,17 @@ public class RemoteControlManager {
                     normalized.put("value", ((Number) raw).doubleValue());
                     break;
                 }
-                case "setMirror": {
+                case "setMirror":
+                case "setEyeLine": {
                     Object raw = command.opt("value");
                     if (!(raw instanceof Boolean)) return false;
                     normalized.put("value", ((Boolean) raw).booleanValue());
+                    break;
+                }
+                case "setEyeLineY": {
+                    Object raw = command.opt("value");
+                    if (!(raw instanceof Number)) return false;
+                    normalized.put("value", ((Number) raw).doubleValue());
                     break;
                 }
                 default:
