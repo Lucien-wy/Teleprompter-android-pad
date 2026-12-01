@@ -285,7 +285,7 @@ public class MainActivity extends Activity {
                     | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                     | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         }
-        setCssStatusHeight(statusBarHeightPx());
+        setCssStatusHeight(0);
     }
 
     private void applyStageChrome() {

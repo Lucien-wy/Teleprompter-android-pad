@@ -1825,3 +1825,6 @@ body { background-attachment: fixed; }
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
 }
+
+/* WebView 已位于系统状态栏下方，主界面不再叠加第二份状态栏高度。 */
+.edit-view { padding-top: 0; }
