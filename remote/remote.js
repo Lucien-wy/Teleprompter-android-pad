@@ -1046,6 +1046,9 @@
     state.previewSamples = [];
     state.seekPointer = event.pointerId;
     state.seekStartY = event.clientY;
+    state.seekStartX = event.clientX;
+    state.seekStartedAt = Date.now();
+    state.seekMoved = false;
     state.seekStartProgress = state.progress;
     els.previewWrap.classList.add('is-seeking');
     try { els.previewWrap.setPointerCapture(event.pointerId); } catch (e) {}
@@ -1074,6 +1077,10 @@
   function moveSeek(event) {
     if (!state.seeking || event.pointerId !== state.seekPointer) return;
     if (event.cancelable) event.preventDefault();
+    if (Math.abs(event.clientY - state.seekStartY) > 6 ||
+        Math.abs(event.clientX - (state.seekStartX || event.clientX)) > 6) {
+      state.seekMoved = true;
+    }
     state.progress = seekRatioFromPointer(event.clientY);
     state.renderOffset = state.progress * state.textHeight;
     renderProgress();
@@ -1085,6 +1092,7 @@
   function endSeek(event, send) {
     if (!state.seeking || (event && event.pointerId !== state.seekPointer)) return;
     var ratio = event ? seekRatioFromPointer(event.clientY) : state.progress;
+    var wasTap = !state.seekMoved && (Date.now() - state.seekStartedAt) < 450;
     state.progress = clamp(ratio, 0, 1);
     state.renderOffset = state.progress * state.textHeight;
     state.seeking = false;
@@ -1095,7 +1103,10 @@
     els.previewWrap.classList.remove('is-seeking');
     try { els.previewWrap.releasePointerCapture(event ? event.pointerId : 0); } catch (e) {}
     renderPreviewOffset();
-    if (send !== false) sendCommand('seekRatio', state.progress);
+    if (send !== false) {
+      if (wasTap) sendCommand('togglePlay');
+      else sendCommand('seekRatio', state.progress);
+    }
     scheduleState(100);
   }
 

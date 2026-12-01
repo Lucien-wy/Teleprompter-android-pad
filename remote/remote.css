@@ -443,3 +443,9 @@ html.is-immersive .app { padding-top: max(10px, calc(env(safe-area-inset-top, 0p
   .import-card .hint, .script-panel .hint { font-size: 11.5px; }
   .footnote { font-size: 11px; }
 }
+
+/* 遥控预览眼线同步亮黄色 */
+.preview-eye-line-shape {
+  background: rgba(255, 221, 45, 0.95);
+  box-shadow: 0 0 14px rgba(255, 221, 45, 0.45);
+}

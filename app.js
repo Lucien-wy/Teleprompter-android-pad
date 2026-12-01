@@ -2064,6 +2064,8 @@
     var target = mobile ? els.footerStatsSlot : els.headerStatsSlot;
     if (stats.parentElement !== target) target.appendChild(stats);
     positionFooterStats();
+    requestAnimationFrame(positionFooterStats);
+    setTimeout(positionFooterStats, 120);
   }
 
   function positionFooterStats() {
@@ -2076,9 +2078,11 @@
     var vh = window.innerHeight || document.documentElement.clientHeight;
     var h = slot.getBoundingClientRect().height || 34;
     var gap = Math.max(0, vh - start.bottom);
-    var center = start.bottom + gap / 2;
-    var bottom = Math.max(8, vh - center - h / 2);
-    slot.style.bottom = bottom + 'px';
+    var top = start.bottom + (gap - h) / 2;
+    // 空间不足时至少留 10px，避免统计胶囊与开始按钮贴在一起。
+    top = Math.max(top, start.bottom + 10);
+    if (top + h > vh - 6) top = Math.max(start.bottom + 8, vh - h - 6);
+    slot.style.bottom = Math.max(6, vh - top - h) + 'px';
   }
 
   /* ==================== 演示 / 调试模式 ==================== */
@@ -2173,6 +2177,8 @@
         if (window.requestAnimationFrame) requestAnimationFrame(positionFooterStats);
         else positionFooterStats();
       }, { passive: true });
+      window.addEventListener('load', positionFooterStats);
+      setTimeout(positionFooterStats, 250);
     }
     if (window.TeleprompterAndroid) {
       document.documentElement.classList.add('is-native-app');

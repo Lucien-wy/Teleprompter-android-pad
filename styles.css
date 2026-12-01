@@ -1833,3 +1833,14 @@ body { background-attachment: fixed; }
 @media (max-width: 700px) {
   html.is-native-app .edit-view { padding-top: 30px; }
 }
+
+@media (max-width: 700px) {
+  /* 给统计胶囊多留底部空间，避免与开始按钮相贴。 */
+  .edit-footer { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 32px); }
+}
+
+/* 眼线改为亮黄色 */
+.eye-line-shape {
+  background: rgba(255, 221, 45, 0.95);
+  box-shadow: 0 0 14px rgba(255, 221, 45, 0.45);
+}
