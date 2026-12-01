@@ -43,6 +43,8 @@
     pinError: document.getElementById('pinError'),
     importBtn: document.getElementById('importBtn'),
     importFile: document.getElementById('importFile'),
+    remoteScriptInput: document.getElementById('remoteScriptInput'),
+    sendScriptBtn: document.getElementById('sendScriptBtn'),
     toast: document.getElementById('toast')
   };
 
@@ -1164,6 +1166,20 @@
   /* ==================== 绑定 ==================== */
 
   function bind() {
+    els.sendScriptBtn.addEventListener('click', function () {
+      var text = (els.remoteScriptInput.value || '').trim();
+      if (!text) { showToast('请先输入或粘贴文稿'); return; }
+      fetch(query('/api/import'), {
+        method: 'POST',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: text })
+      }).then(function (res) {
+        if (res.status === 401) requirePin('PIN 已失效，请重新输入。');
+        else if (!res.ok) throw new Error('发送失败');
+        else showToast('文稿已发送到平板');
+      }).catch(function (err) { showToast(err.message || '发送失败'); });
+    });
     els.importBtn.addEventListener('click', function () { els.importFile.click(); });
     els.importFile.addEventListener('change', function () {
       var file = els.importFile.files && els.importFile.files[0];
