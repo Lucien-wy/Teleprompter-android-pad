@@ -106,6 +106,7 @@
     stopped: false
   };
 
+  var isNativeRemote = /[?&]app=1(?:&|$)/.test(location.search);
   var sliders = {};
 
   function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
@@ -206,9 +207,9 @@
   }
 
   function updateFullscreenButton() {
-    var supported = COMPAT_FULLSCREEN ||
+    var supported = !isNativeRemote && (COMPAT_FULLSCREEN ||
       !!(document.documentElement.requestFullscreen ||
-        document.documentElement.webkitRequestFullscreen);
+        document.documentElement.webkitRequestFullscreen));
     if (els.fullscreenBtn) {
       els.fullscreenBtn.hidden = !supported;
       if (supported) {
@@ -241,9 +242,7 @@
   }
 
   function showWakeUnavailable() {
-    if (!firstGestureDone || wakeWarned) return;
-    wakeWarned = true;
-    showToast('当前浏览器不允许屏幕常亮，请关闭手机自动锁屏');
+    // APK 遥控件由 Activity 保持常亮；浏览器静默尝试，不再提示。
   }
 
   function ensureAwake() {
@@ -1355,6 +1354,9 @@
   }
 
   function init() {
+    if (isNativeRemote && els.fullscreenBtn) {
+      els.fullscreenBtn.hidden = true;
+    }
     var params = new URLSearchParams(location.search);
     var pin = params.get('pin') || '';
     if (!isPin(pin)) {

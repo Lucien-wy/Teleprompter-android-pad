@@ -445,7 +445,7 @@
     return Promise.reject(new Error('不支持的文档格式'));
   }
 
-  function applyImportedText(text) {
+  function applyImportedText(text, autoStart) {
     var value = String(text || '').replace(/\r\n?/g, '\n');
     if (!value.trim()) return false;
     if (state.view === 'stage') exitStage();
@@ -457,7 +457,26 @@
     updateDocStats();
     scheduleSaveText();
     updateSaveState();
+    if (autoStart) {
+      enterStage({ autoPlay: true });
+    }
     return true;
+  }
+
+  function receiveNativeDocument(name, base64) {
+    try {
+      var binary = atob(base64);
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      var file = new File([bytes], name || 'document.txt');
+      readScriptFile(file).then(function (text) {
+        if (applyImportedText(text)) showToast('文档已导入');
+      }).catch(function (err) {
+        showToast(err && err.message ? err.message : '文档解析失败');
+      });
+    } catch (e) {
+      showToast('文档读取失败');
+    }
   }
 
   function insertTextAtCursor(text) {
@@ -1090,6 +1109,9 @@
       updatePlayUI();
       syncBottomOffset();
       syncRemoteControls();
+      if (options.autoPlay && state.view === 'stage' && !state.playing) {
+        play();
+      }
     });
   }
 
@@ -1866,9 +1888,12 @@
       });
     }
 
+    window.TeleprompterDocumentReceiver = {
+      receive: receiveNativeDocument
+    };
     window.TeleprompterRemote = {
       applyCommand: applyRemoteCommand,
-      importText: applyImportedText,
+      importText: function (text) { return applyImportedText(text, true); },
       getSnapshot: remoteSnapshot
     };
     publishRemoteState();

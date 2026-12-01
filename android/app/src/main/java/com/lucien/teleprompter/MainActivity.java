@@ -5,7 +5,9 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.net.Uri;
+import android.provider.OpenableColumns;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -20,6 +22,12 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.Base64;
 
 
 /**
@@ -41,6 +49,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> filePathCallback;
     private static final int FILE_CHOOSER_REQUEST = 1001;
     public static final int REQUEST_SCAN = 3001;
+    public static final int REQUEST_DOCUMENT = 4001;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -169,6 +178,7 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new ClipboardBridge(this), "TeleprompterAndroid");
         webView.addJavascriptInterface(new StorageBridge(this), "TeleprompterStorage");
         webView.addJavascriptInterface(new ScanBridge(this), "TeleprompterScanner");
+        webView.addJavascriptInterface(new DocumentPickerBridge(this), "TeleprompterDocumentPicker");
 
         remoteControlManager = new RemoteControlManager(this, webView);
         webView.addJavascriptInterface(
@@ -253,9 +263,65 @@ public class MainActivity extends Activity {
         requestFullscreen();
     }
 
+    public void pickDocument() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            startActivityForResult(Intent.createChooser(intent, "选择提词文档"),
+                REQUEST_DOCUMENT);
+        } catch (Throwable e) {
+            Toast.makeText(this, "无法打开文件选择器", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void handleDocumentUri(Uri uri) {
+        new Thread(() -> {
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new Exception("open failed");
+                String name = "document.docx";
+                try (android.database.Cursor cursor = getContentResolver().query(
+                        uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst()) {
+                        String value = cursor.getString(0);
+                        if (value != null && !value.isEmpty()) name = value;
+                    }
+                }
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int read;
+                int total = 0;
+                while ((read = in.read(buffer)) != -1) {
+                    total += read;
+                    if (total > 8 * 1024 * 1024) throw new Exception("too large");
+                    out.write(buffer, 0, read);
+                }
+                String base64 = Base64.getEncoder().encodeToString(out.toByteArray());
+                final String finalName = name;
+                runOnUiThread(() -> {
+                    if (webView == null) return;
+                    String js = "window.TeleprompterDocumentReceiver&&"
+                        + "window.TeleprompterDocumentReceiver.receive("
+                        + JSONObject.quote(finalName) + ","
+                        + JSONObject.quote(base64) + ");";
+                    webView.evaluateJavascript(js, null);
+                });
+            } catch (Throwable e) {
+                runOnUiThread(() -> Toast.makeText(this,
+                    "读取文档失败，请换一个文件", Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_DOCUMENT) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                handleDocumentUri(data.getData());
+            }
+            return;
+        }
         if (requestCode == FILE_CHOOSER_REQUEST) {
             if (filePathCallback != null) {
                 Uri[] uris = null;

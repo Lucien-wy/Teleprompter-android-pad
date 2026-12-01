@@ -64,6 +64,9 @@ public class RemoteActivity extends Activity {
         });
         setContentView(webView);
         if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+            if (!url.contains("app=1")) {
+                url += (url.contains("?") ? "&" : "?") + "app=1";
+            }
             webView.loadUrl(url);
         } else {
             finish();
