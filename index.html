@@ -32,7 +32,7 @@
         <span class="stats-sep" aria-hidden="true">·</span>
         <span id="estimate">预计 00:00</span>
         <span class="stats-sep" aria-hidden="true">·</span>
-        <span class="app-version">V1.3.1</span>
+        <span class="app-version">V1.3.2</span>
       </div>
     </header>
 
@@ -52,7 +52,7 @@
             <button id="remoteBtn" class="btn btn-ghost btn-compact" type="button">手机遥控</button>
             <button id="scanRemoteBtn" class="btn btn-ghost btn-compact" type="button" hidden>扫码遥控</button>
             <button id="importBtn" class="btn btn-ghost btn-compact" type="button">导入文档</button>
-            <input id="importFile" type="file" accept=".txt,.rtf,.docx" hidden>
+            <input id="importFile" type="file" accept=".txt,.rtf,.docx,.doc" hidden>
             <button id="pasteBtn" class="btn btn-ghost btn-compact" type="button">粘贴</button>
             <button id="clearBtn" class="btn btn-ghost btn-danger btn-compact" type="button">清空</button>
           </div>
@@ -196,6 +196,7 @@
 
   <script src="core.js"></script>
   <script src="voice.js"></script>
+  <script src="vendor/word-extractor.browser.js"></script>
   <script src="vendor/mammoth.browser.min.js"></script>
   <script src="app.js"></script>
 </body>

@@ -66,6 +66,10 @@ public class RemoteControlServer extends NanoHTTPD {
             return asset("remote/vendor/mammoth.browser.min.js",
                 "application/javascript; charset=utf-8", false);
         }
+        if ("/vendor/word-extractor.browser.js".equals(uri)) {
+            return asset("remote/vendor/word-extractor.browser.js",
+                "application/javascript; charset=utf-8", false);
+        }
 
         if (!"/api/state".equals(uri)
             && !"/api/event".equals(uri)

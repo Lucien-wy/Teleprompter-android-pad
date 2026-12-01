@@ -435,7 +435,14 @@
         return window.mammoth.extractRawText({ arrayBuffer: buffer });
       }).then(function (result) { return result.value || ''; });
     }
-    return Promise.reject(new Error('旧版 .doc 请先另存为 .docx'));
+    if (name.endsWith('.doc')) {
+      if (!window.WordExtractor) return Promise.reject(new Error('DOC 解析库未加载'));
+      return file.arrayBuffer().then(function (buffer) {
+        var extractor = new window.WordExtractor();
+        return extractor.extract(window.Buffer.from(buffer));
+      }).then(function (doc) { return doc.getBody() || ''; });
+    }
+    return Promise.reject(new Error('不支持的文档格式'));
   }
 
   function applyImportedText(text) {
