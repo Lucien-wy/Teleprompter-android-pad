@@ -1828,3 +1828,8 @@ body { background-attachment: fixed; }
 
 /* WebView 已位于系统状态栏下方，主界面不再叠加第二份状态栏高度。 */
 .edit-view { padding-top: 0; }
+
+/* 原生 APK 手机：在状态栏下方保留固定呼吸空间；Web 版不受影响。 */
+@media (max-width: 700px) {
+  html.is-native-app .edit-view { padding-top: 30px; }
+}

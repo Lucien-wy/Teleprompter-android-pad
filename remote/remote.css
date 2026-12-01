@@ -418,3 +418,28 @@ html.is-immersive .app { padding-top: max(10px, calc(env(safe-area-inset-top, 0p
 }
 .preview-wrap::before { top: 0; background: linear-gradient(to bottom, #000 0%, rgba(0,0,0,.7) 25%, transparent 100%); }
 .preview-wrap::after { bottom: 0; background: linear-gradient(to top, #000 0%, rgba(0,0,0,.7) 25%, transparent 100%); }
+
+/* ==================== V1.5.8 手机竖屏遥控可读性 ==================== */
+
+@media (max-width: 700px) {
+  .panel-head h2 { font-size: 12px; letter-spacing: 0.14em; }
+  .panel-head span { font-size: 12px; }
+  .param-row { min-height: 54px; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; }
+  .param-row.has-step { grid-template-columns: 48px 34px minmax(0, 1fr) 34px; }
+  .param-label { font-size: 14px; }
+  .param-value { width: 78px; font-size: 12px; }
+  .btn-step-mini { width: 34px; height: 34px; font-size: 15px; border-radius: 9px; }
+  .param-control { gap: 9px; }
+  .control-grid .btn { min-height: 56px; font-size: 15px; }
+  .control-grid .btn-play { min-height: 60px; font-size: 17px; }
+  .btn-ico { width: 17px; height: 17px; margin-right: 5px; }
+  .btn-ico svg { width: 17px; height: 17px; }
+  .remote-script-input {
+    min-height: 160px; padding: 12px 14px;
+    font-size: 15px; line-height: 1.65;
+  }
+  .remote-script-input::placeholder { font-size: 15px; color: #87909c; }
+  .script-actions .btn { min-height: 46px; font-size: 14px; }
+  .import-card .hint, .script-panel .hint { font-size: 11.5px; }
+  .footnote { font-size: 11px; }
+}

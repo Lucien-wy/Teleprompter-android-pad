@@ -2174,6 +2174,9 @@
         else positionFooterStats();
       }, { passive: true });
     }
+    if (window.TeleprompterAndroid) {
+      document.documentElement.classList.add('is-native-app');
+    }
     window.TeleprompterRemote = {
       applyCommand: applyRemoteCommand,
       importText: function (text) {
