@@ -13,6 +13,13 @@ public class OrientationBridge {
     }
 
     @JavascriptInterface
+    public void setStageMode(boolean stage) {
+        if (activity instanceof MainActivity) {
+            ((MainActivity) activity).setStageMode(stage);
+        }
+    }
+
+    @JavascriptInterface
     public void setStageOrientation(boolean landscape) {
         activity.runOnUiThread(() -> {
             try {

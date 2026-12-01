@@ -6,12 +6,15 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.provider.OpenableColumns;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.JsResult;
@@ -48,6 +51,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private RemoteControlManager remoteControlManager;
     private ValueCallback<Uri[]> filePathCallback;
+    private boolean stageMode = false;
     private static final int FILE_CHOOSER_REQUEST = 1001;
     public static final int REQUEST_SCAN = 3001;
     public static final int REQUEST_DOCUMENT = 4001;
@@ -57,7 +61,6 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        requestFullscreen();
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.BLACK);
@@ -96,6 +99,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 Log.i(TAG, "Page finished: " + url);
+                restoreChrome();
             }
 
             @Override
@@ -144,15 +148,15 @@ public class MainActivity extends Activity {
                     .setMessage(message)
                     .setPositiveButton(positive, (d, which) -> {
                         result.confirm();
-                        requestFullscreen();
+                        restoreChrome();
                     })
                     .setNegativeButton("取消", (d, which) -> {
                         result.cancel();
-                        requestFullscreen();
+                        restoreChrome();
                     })
                     .setOnCancelListener(d -> {
                         result.cancel();
-                        requestFullscreen();
+                        restoreChrome();
                     })
                     .create();
                 styleDialog(dialog, 0xFFA64B4B);
@@ -169,11 +173,11 @@ public class MainActivity extends Activity {
                     .setMessage(message)
                     .setPositiveButton("知道了", (d, which) -> {
                         result.confirm();
-                        requestFullscreen();
+                        restoreChrome();
                     })
                     .setOnCancelListener(d -> {
                         result.cancel();
-                        requestFullscreen();
+                        restoreChrome();
                     })
                     .create();
                 styleDialog(dialog, 0xFF18212C);
@@ -201,6 +205,7 @@ public class MainActivity extends Activity {
 
         setContentView(webView);
         webView.loadUrl(START_URL);
+        applyEditChrome();
     }
 
     void requestFullscreen() {
@@ -214,13 +219,96 @@ public class MainActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
                 | View.SYSTEM_UI_FLAG_FULLSCREEN);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.hide(WindowInsets.Type.systemBars());
+                controller.setSystemBarsBehavior(
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        }
+    }
+
+    private boolean isPhoneLayout() {
+        return getResources().getConfiguration().smallestScreenWidthDp < 600;
+    }
+
+    private int statusBarHeightPx() {
+        int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        int height = id > 0 ? getResources().getDimensionPixelSize(id) : 0;
+        if (height <= 0) {
+            height = Math.round(24 * getResources().getDisplayMetrics().density);
+        }
+        return height;
+    }
+
+    private void setCssStatusHeight(int px) {
+        if (webView == null) return;
+        float dp = px / getResources().getDisplayMetrics().density;
+        final String js = "document.documentElement.style.setProperty('--native-status-height','"
+            + dp + "px');";
+        webView.post(() -> {
+            try { webView.evaluateJavascript(js, null); } catch (Exception ignored) {}
+        });
+    }
+
+    /** 主界面：手机显示透明沉浸式状态栏，图标由系统绘制在页面顶部。 */
+    private void applyEditChrome() {
+        if (!isPhoneLayout()) {
+            requestFullscreen();
+            setCssStatusHeight(0);
+            return;
+        }
+        Window window = getWindow();
+        window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        window.setStatusBarColor(Color.TRANSPARENT);
+        window.setNavigationBarColor(Color.TRANSPARENT);
+        if (webView != null) webView.setBackgroundColor(0xFFF1EFE9);
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false);
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                controller.show(WindowInsets.Type.statusBars());
+                controller.hide(WindowInsets.Type.navigationBars());
+                controller.setSystemBarsBehavior(
+                    WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.setSystemBarsAppearance(
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS,
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+            }
+        } else {
+            window.getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        }
+        setCssStatusHeight(statusBarHeightPx());
+    }
+
+    private void applyStageChrome() {
+        requestFullscreen();
+        if (webView != null) webView.setBackgroundColor(Color.BLACK);
+        setCssStatusHeight(0);
+    }
+
+    void restoreChrome() {
+        if (stageMode) applyStageChrome();
+        else applyEditChrome();
+    }
+
+    public void setStageMode(boolean stage) {
+        stageMode = stage;
+        runOnUiThread(this::restoreChrome);
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) {
-            requestFullscreen();
+            restoreChrome();
         }
     }
 
@@ -282,7 +370,7 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
             });
         }
-        requestFullscreen();
+        restoreChrome();
     }
 
     public void pickDocument() {

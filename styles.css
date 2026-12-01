@@ -1803,3 +1803,25 @@ body { background-attachment: fixed; }
 @media (max-width: 700px) {
   .footer-stats-slot { bottom: 56px; }
 }
+
+/* ==================== V1.5.6 沉浸式状态栏与舞台默认隐藏 ==================== */
+
+.edit-view {
+  box-sizing: border-box;
+  padding-top: var(--native-status-height, 0px);
+}
+
+.quick-btn { opacity: 0.5; }
+.quick-btn:active { opacity: 0.8; }
+
+.show-controls {
+  background: rgba(17, 19, 23, 0.42);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+.remaining-pill {
+  background: rgba(8, 8, 10, 0.42);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}

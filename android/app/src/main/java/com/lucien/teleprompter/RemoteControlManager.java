@@ -357,7 +357,7 @@ public class RemoteControlManager {
 
     public void restoreFullscreen() {
         if (activity instanceof MainActivity) {
-            ((MainActivity) activity).requestFullscreen();
+            ((MainActivity) activity).restoreChrome();
         }
     }
 

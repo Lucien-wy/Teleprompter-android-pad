@@ -1217,7 +1217,7 @@
     state.completed = false;
     state.pausedByUser = false;
     state.offset = 0;
-    state.controlsHidden = false;
+    state.controlsHidden = true;
     remoteAutoHidden = false;
     state.colorPanelOpen = false;
 
@@ -1234,10 +1234,10 @@
     }
     els.editView.hidden = true;
     els.stageView.hidden = false;
-    els.stageView.classList.remove('is-controls-hidden');
+    els.stageView.classList.add('is-controls-hidden');
     els.stageView.classList.remove('is-remote-hidden');
-    els.showControlsBtn.hidden = true;
-    els.quickControls.hidden = true;
+    els.showControlsBtn.hidden = false;
+    els.quickControls.hidden = false;
 
     closeColorPanel();
     applySettings();
@@ -1250,6 +1250,10 @@
     if (window.TeleprompterOrientation &&
         typeof window.TeleprompterOrientation.setStageOrientation === 'function') {
       try { window.TeleprompterOrientation.setStageOrientation(true); } catch (e) {}
+    }
+    if (window.TeleprompterOrientation &&
+        typeof window.TeleprompterOrientation.setStageMode === 'function') {
+      try { window.TeleprompterOrientation.setStageMode(true); } catch (e) {}
     }
 
     requestAnimationFrame(function () {
@@ -1285,6 +1289,10 @@
     if (window.TeleprompterOrientation &&
         typeof window.TeleprompterOrientation.setStageOrientation === 'function') {
       try { window.TeleprompterOrientation.setStageOrientation(false); } catch (e) {}
+    }
+    if (window.TeleprompterOrientation &&
+        typeof window.TeleprompterOrientation.setStageMode === 'function') {
+      try { window.TeleprompterOrientation.setStageMode(false); } catch (e) {}
     }
     closeColorPanel();
 
