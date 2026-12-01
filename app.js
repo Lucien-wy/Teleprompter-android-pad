@@ -81,9 +81,6 @@
     showControlsBtn: byId('showControlsBtn'),
     remoteBtn: byId('remoteBtn'),
     scanRemoteBtn: byId('scanRemoteBtn'),
-    modeOverlay: byId('modeOverlay'),
-    modePromptBtn: byId('modePromptBtn'),
-    modeRemoteBtn: byId('modeRemoteBtn'),
     importBtn: byId('importBtn'),
     importFile: byId('importFile'),
     remoteStageBtn: byId('remoteStageBtn'),
@@ -626,6 +623,22 @@
     if (!focused) input.focus();
   }
 
+  function pasteViaExecCommand() {
+    var input = els.scriptInput;
+    input.focus();
+    var before = input.value;
+    var ok = false;
+    try { ok = document.execCommand('paste'); } catch (e) { ok = false; }
+    if (ok && input.value !== before) {
+      state.text = input.value;
+      updateDocStats();
+      scheduleSaveText();
+      showToast('已粘贴');
+      return true;
+    }
+    return false;
+  }
+
   function promptManualPaste() {
     els.scriptInput.focus();
     showToast('浏览器不允许直接读取剪贴板，请长按编辑区选择「粘贴」', 3800);
@@ -654,7 +667,7 @@
       typeof navigator.clipboard.readText === 'function';
 
     if (!supported) {
-      promptManualPaste();
+      if (!pasteViaExecCommand()) promptManualPaste();
       return;
     }
 
@@ -666,7 +679,7 @@
       insertTextAtCursor(text);
       showToast('已粘贴 ' + text.length + ' 个字符');
     }).catch(function () {
-      promptManualPaste();
+      if (!pasteViaExecCommand()) promptManualPaste();
     });
   }
 
@@ -1823,12 +1836,6 @@
     if (els.remoteBtn) {
       els.remoteBtn.addEventListener('click', showRemotePanel);
     }
-    if (els.modePromptBtn) {
-      els.modePromptBtn.addEventListener('click', function () { chooseMode('prompt'); });
-    }
-    if (els.modeRemoteBtn) {
-      els.modeRemoteBtn.addEventListener('click', function () { chooseMode('remote'); });
-    }
     if (els.scanRemoteBtn) {
       if (window.TeleprompterScanner) {
         els.scanRemoteBtn.hidden = false;
@@ -1972,32 +1979,6 @@
     }
   }
 
-  /* ==================== 模式选择 ==================== */
-
-  var MODE_KEY = 'tp.mode.v1';
-
-  function chooseMode(mode) {
-    try { localStorage.setItem(MODE_KEY, mode); } catch (e) {}
-    if (els.modeOverlay) els.modeOverlay.hidden = true;
-    if (mode === 'remote') {
-      if (window.TeleprompterScanner) {
-        try { window.TeleprompterScanner.scanRemote(); } catch (e) {
-          showToast('无法打开扫码界面');
-        }
-      } else {
-        showToast('请安装 APK 后使用扫码遥控');
-      }
-    }
-  }
-
-  function initModeGate() {
-    if (state.demo) return;
-    var mode = null;
-    try { mode = localStorage.getItem(MODE_KEY); } catch (e) {}
-    if (mode === 'prompt' || mode === 'remote') return;
-    if (els.modeOverlay) els.modeOverlay.hidden = false;
-  }
-
   /* ==================== 演示 / 调试模式 ==================== */
 
   function setupDemoMode() {
@@ -2114,7 +2095,6 @@
     }
 
     setupDemoMode();
-    if (!state.demo) initModeGate();
   }
 
   init();

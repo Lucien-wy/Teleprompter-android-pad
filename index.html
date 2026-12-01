@@ -18,33 +18,6 @@
 <body>
 
   <!-- ==================== 编辑视图 ==================== -->
-  <!-- ==================== 模式选择 ==================== -->
-  <div id="modeOverlay" class="mode-overlay" hidden>
-    <div class="mode-panel">
-      <div class="mode-head">
-        <span class="mode-logo" aria-hidden="true"><i></i><i></i><i></i></span>
-        <h2 class="mode-title">提词器</h2>
-        <p class="mode-sub">选择你在这台设备上的使用方式</p>
-      </div>
-      <button id="modePromptBtn" class="mode-card" type="button">
-        <span class="mode-icon" aria-hidden="true">▤</span>
-        <div>
-          <h3>题词端</h3>
-          <p>用于提词的主设备，支持编辑文稿、历史记录与舞台镜像。</p>
-        </div>
-        <span class="mode-go">进入 →</span>
-      </button>
-      <button id="modeRemoteBtn" class="mode-card" type="button">
-        <span class="mode-icon" aria-hidden="true">⌁</span>
-        <div>
-          <h3>遥控端</h3>
-          <p>扫描题词端二维码，实时预览、调速与远程控制。</p>
-        </div>
-        <span class="mode-go">扫码 →</span>
-      </button>
-    </div>
-  </div>
-
   <main id="editView" class="edit-view">
     <header class="edit-header">
       <div class="brand">
@@ -59,12 +32,20 @@
         <span class="stats-sep" aria-hidden="true">·</span>
         <span id="estimate">预计 00:00</span>
         <span class="stats-sep" aria-hidden="true">·</span>
-        <span class="app-version">V1.4.0</span>
+        <span class="app-version">V1.4.1</span>
       </div>
     </header>
 
     <div class="editor-wrap">
       <div class="editor-pane">
+        <div class="editor-remote-bar">
+          <button id="remoteBtn" class="btn-remote btn-remote-control" type="button">
+            <span class="btn-remote-icon" aria-hidden="true">📡</span><span>被控</span>
+          </button>
+          <button id="scanRemoteBtn" class="btn-remote btn-remote-scan" type="button" hidden>
+            <span class="btn-remote-icon" aria-hidden="true">🎥</span><span>遥控</span>
+          </button>
+        </div>
         <textarea
           id="scriptInput"
           class="script-input"
@@ -76,8 +57,6 @@
         <div class="editor-toolbar">
           <span id="saveState">文本自动保存在本机浏览器</span>
           <div class="editor-actions">
-            <button id="remoteBtn" class="btn btn-ghost btn-compact" type="button">手机遥控</button>
-            <button id="scanRemoteBtn" class="btn btn-ghost btn-compact" type="button" hidden>扫码遥控</button>
             <button id="importBtn" class="btn btn-ghost btn-compact" type="button">导入文档</button>
             <input id="importFile" class="file-input" type="file" accept=".txt,.rtf,.docx,.doc">
             <button id="pasteBtn" class="btn btn-ghost btn-compact" type="button">粘贴</button>

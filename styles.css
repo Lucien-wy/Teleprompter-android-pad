@@ -1079,3 +1079,35 @@ textarea { font-family: inherit; }
   .history-pane-head { flex-wrap: wrap; }
   .history-pane-actions { margin-left: 0; }
 }
+
+/* ==================== 编辑页遥控入口 ==================== */
+
+.editor-remote-bar {
+  display: flex; gap: 12px; margin-bottom: 14px; flex: none;
+}
+.btn-remote {
+  flex: 1; min-width: 0; min-height: 58px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  border: 1px solid var(--edit-line); border-radius: 16px;
+  color: var(--edit-ink); font-size: 16px; font-weight: 750; letter-spacing: 1px;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  transition: transform 0.15s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.btn-remote:active { transform: scale(0.985); }
+.btn-remote-icon { font-size: 22px; line-height: 1; filter: drop-shadow(0 0 6px rgba(255,255,255,.35)); }
+.btn-remote-control {
+  background: linear-gradient(135deg, rgba(83, 198, 255, 0.2), rgba(83, 198, 255, 0.04));
+  border-color: rgba(83, 198, 255, 0.4);
+  color: #d6f2ff;
+  box-shadow: 0 0 26px rgba(83, 198, 255, 0.18);
+}
+.btn-remote-control:hover, .btn-remote-control:active { border-color: rgba(83, 198, 255, 0.75); }
+.btn-remote-scan {
+  background: linear-gradient(135deg, rgba(157, 123, 255, 0.24), rgba(157, 123, 255, 0.06));
+  border-color: rgba(157, 123, 255, 0.45);
+  color: #ece4ff;
+  box-shadow: 0 0 26px rgba(157, 123, 255, 0.2);
+}
+.btn-remote-scan:hover, .btn-remote-scan:active { border-color: rgba(157, 123, 255, 0.8); }
