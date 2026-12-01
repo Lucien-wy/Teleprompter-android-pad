@@ -115,7 +115,7 @@ html.is-immersive .topbar { display: none; }
   pointer-events: none;
 }
 .preview-eye-line-bar {
-  position: absolute; left: 0; right: 0; top: 0; height: 3px;
+  position: absolute; left: 0; right: 32px; top: 0; height: 3px;
   background: rgba(255, 214, 10, 0.6);
 }
 .preview-eye-handle {
@@ -238,14 +238,3 @@ html.is-immersive .topbar { display: none; }
   .remaining strong { font-size: 18px; }
 }
 
-.remote-history-card { margin-top: 8px; }
-.remote-history-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.remote-history-head h2 { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); }
-.remote-history-head-actions { display: flex; align-items: center; gap: 8px; }
-#remoteHistoryCount { font-size: 11px; color: var(--muted); }
-.remote-history-clear { border: 0; background: transparent; color: var(--muted); font-size: 11px; padding: 4px; }
-.remote-history-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; margin-top: 7px; }
-.remote-history-item { text-align: left; border: 1px solid var(--line); background: var(--card-2); color: var(--text); border-radius: 9px; padding: 7px 9px; font: inherit; }
-.remote-history-item small { display: block; color: var(--muted); font-size: 10px; margin-bottom: 2px; }
-.remote-history-item span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; line-height: 1.4; }
-.remote-history-empty { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }

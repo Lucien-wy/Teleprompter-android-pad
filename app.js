@@ -307,6 +307,26 @@
     }
   }
 
+  function mergeNativeHistory(raw) {
+    if (state.demo) return;
+    if (raw === undefined && window.TeleprompterNativeHistory) {
+      try { raw = window.TeleprompterNativeHistory.read(); } catch (e) { raw = null; }
+    }
+    if (typeof raw === 'string') {
+      try { raw = JSON.parse(raw); } catch (e) { return; }
+    }
+    if (!Array.isArray(raw)) return;
+    var changed = false;
+    raw.forEach(function (entry) {
+      if (!entry || typeof entry.text !== 'string' || !entry.text.trim()) return;
+      state.history = C.pushHistory(state.history, { text: entry.text }, C.HISTORY_LIMIT);
+      changed = true;
+    });
+    if (!changed) return;
+    saveHistory();
+    if (state.view === 'edit') renderHistory();
+  }
+
   /* ==================== 提示 ==================== */
 
   function showToast(message, duration) {
@@ -2020,6 +2040,10 @@
     window.TeleprompterDocumentReceiver = {
       receive: receiveNativeDocument
     };
+    window.TeleprompterApp = {
+      mergeNativeHistory: mergeNativeHistory
+    };
+    mergeNativeHistory();
     window.TeleprompterRemote = {
       applyCommand: applyRemoteCommand,
       importText: function (text) {

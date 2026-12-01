@@ -45,10 +45,6 @@
     importFile: document.getElementById('importFile'),
     remoteScriptInput: document.getElementById('remoteScriptInput'),
     sendScriptBtn: document.getElementById('sendScriptBtn'),
-    remoteHistoryList: document.getElementById('remoteHistoryList'),
-    remoteHistoryEmpty: document.getElementById('remoteHistoryEmpty'),
-    remoteHistoryCount: document.getElementById('remoteHistoryCount'),
-    clearRemoteHistory: document.getElementById('clearRemoteHistory'),
     toast: document.getElementById('toast')
   };
 
@@ -65,6 +61,9 @@
     mirror: false,
     eyeLine: false,
     eyeLineY: 0.42,
+    eyeYDragging: false,
+    eyeYPending: 0,
+    eyeYPendingAt: 0,
     progress: 0,
     offset: 0,
     renderOffset: 0,
@@ -111,8 +110,6 @@
   };
 
   var isNativeRemote = /[?&]app=1(?:&|$)/.test(location.search);
-  var REMOTE_HISTORY_KEY = 'tp.remote.history.v1';
-  var REMOTE_HISTORY_LIMIT = 10;
   var sliders = {};
 
   function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
@@ -591,7 +588,16 @@
     state.sideMargin = acceptSetting('margin', clamp(Number(data.sideMargin) || 0, 0, 20), state.sideMargin, 0.5);
     state.mirror = !!data.mirror;
     state.eyeLine = !!data.eyeLine;
-    state.eyeLineY = clamp(Number(data.eyeLineY) || 0.42, 0.05, 0.95);
+    var incomingEyeY = clamp(Number(data.eyeLineY) || 0.42, 0.05, 0.95);
+    if (!state.eyeYDragging) {
+      if (state.eyeYPending && Date.now() - state.eyeYPendingAt < 1200 &&
+          Math.abs(incomingEyeY - state.eyeYPending) > 0.01) {
+        // 拖动刚结束，等待平板回传最终值，避免旧状态把眼线拉回去闪一下
+      } else {
+        state.eyeLineY = incomingEyeY;
+        state.eyeYPending = 0;
+      }
+    }
     state.textHeight = Number(data.textHeight) || 0;
     state.viewportWidth = Number(data.viewportWidth) || 0;
     state.viewportHeight = Number(data.viewportHeight) || 0;
@@ -1282,70 +1288,10 @@
     });
   }
 
-  /* ==================== 遥控端题词历史 ==================== */
-
-  function readRemoteHistory() {
-    try {
-      var raw = localStorage.getItem(REMOTE_HISTORY_KEY);
-      var list = raw ? JSON.parse(raw) : [];
-      if (!Array.isArray(list)) return [];
-      return list.filter(function (item) {
-        return item && typeof item.text === 'string' && item.text.trim().length > 0;
-      }).slice(0, REMOTE_HISTORY_LIMIT);
-    } catch (e) { return []; }
-  }
-
-  function saveRemoteHistory(list) {
-    try { localStorage.setItem(REMOTE_HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
-  }
-
-  function renderRemoteHistory() {
-    var list = readRemoteHistory();
-    els.remoteHistoryCount.textContent = list.length + ' / ' + REMOTE_HISTORY_LIMIT;
-    els.remoteHistoryEmpty.hidden = list.length > 0;
-    els.remoteHistoryList.textContent = '';
-    list.forEach(function (item) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'remote-history-item';
-      var meta = document.createElement('small');
-      meta.textContent = (item.time || '') + ' · ' + (item.chars || 0) + ' 字';
-      var text = document.createElement('span');
-      text.textContent = item.text;
-      btn.appendChild(meta);
-      btn.appendChild(text);
-      btn.addEventListener('click', function () {
-        els.remoteScriptInput.value = item.text;
-        showToast('已载入历史文稿');
-      });
-      els.remoteHistoryList.appendChild(btn);
-    });
-  }
-
-  function recordRemoteHistory(text) {
-    var value = String(text || '').trim();
-    if (!value) return;
-    var list = readRemoteHistory().filter(function (item) { return item.text !== value; });
-    var now = new Date();
-    var hh = String(now.getHours()).padStart(2, '0');
-    var mm = String(now.getMinutes()).padStart(2, '0');
-    list.unshift({
-      text: value,
-      time: (now.getMonth() + 1) + '-' + String(now.getDate()).padStart(2, '0') + ' ' + hh + ':' + mm,
-      chars: value.replace(/\s+/g, '').length
-    });
-    saveRemoteHistory(list.slice(0, REMOTE_HISTORY_LIMIT));
-    renderRemoteHistory();
-  }
-
   /* ==================== 绑定 ==================== */
   /* ==================== 绑定 ==================== */
 
   function bind() {
-    els.clearRemoteHistory.addEventListener('click', function () {
-      saveRemoteHistory([]);
-      renderRemoteHistory();
-    });
     els.sendScriptBtn.addEventListener('click', function () {
       var text = (els.remoteScriptInput.value || '').trim();
       if (!text) { showToast('请先输入或粘贴文稿'); return; }
@@ -1381,7 +1327,12 @@
     });
 
     els.playBtn.addEventListener('click', function () {
-      if (!state.playing) recordRemoteHistory(els.remoteScriptInput.value);
+      if (!state.playing) {
+        var text = (els.remoteScriptInput.value || '').trim();
+        if (text && window.TeleprompterRemoteHistory) {
+          try { window.TeleprompterRemoteHistory.add(text); } catch (e) {}
+        }
+      }
       sendCommand('togglePlay');
     });
     els.restartBtn.addEventListener('click', function () { sendCommand('restart'); });
@@ -1396,6 +1347,8 @@
       if (!state.stage || !state.eyeLine) return;
       eyeDrag.active = true;
       eyeDrag.pointerId = e.pointerId;
+      state.eyeYDragging = true;
+      state.eyeYPending = 0;
       try { els.previewEyeHandle.setPointerCapture(e.pointerId); } catch (err) {}
       e.stopPropagation();
       e.preventDefault();
@@ -1413,6 +1366,9 @@
     function endEyeDrag(e) {
       if (!eyeDrag.active) return;
       eyeDrag.active = false;
+      state.eyeYDragging = false;
+      state.eyeYPending = state.eyeLineY;
+      state.eyeYPendingAt = Date.now();
       try { els.previewEyeHandle.releasePointerCapture(e.pointerId); } catch (err) {}
       sendCommand('setEyeLineY', state.eyeLineY);
       e.stopPropagation();
@@ -1545,7 +1501,6 @@
     stripVideos();
     bind();
     initSliders();
-    renderRemoteHistory();
     updateConnUI();
     updateFullscreenButton();
     updateImmersiveExit();

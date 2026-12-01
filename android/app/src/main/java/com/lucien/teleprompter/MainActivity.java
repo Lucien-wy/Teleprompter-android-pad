@@ -179,6 +179,7 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new StorageBridge(this), "TeleprompterStorage");
         webView.addJavascriptInterface(new ScanBridge(this), "TeleprompterScanner");
         webView.addJavascriptInterface(new DocumentPickerBridge(this), "TeleprompterDocumentPicker");
+        webView.addJavascriptInterface(new NativeHistoryBridge(this), "TeleprompterNativeHistory");
 
         remoteControlManager = new RemoteControlManager(this, webView);
         webView.addJavascriptInterface(
@@ -259,6 +260,13 @@ public class MainActivity extends Activity {
         super.onResume();
         if (webView != null) {
             webView.onResume();
+            webView.post(() -> {
+                try {
+                    webView.evaluateJavascript(
+                        "window.TeleprompterApp&&window.TeleprompterApp.mergeNativeHistory();",
+                        null);
+                } catch (Exception ignored) {}
+            });
         }
         requestFullscreen();
     }
@@ -361,6 +369,7 @@ public class MainActivity extends Activity {
             webView.removeJavascriptInterface("TeleprompterAndroid");
             webView.removeJavascriptInterface("TeleprompterStorage");
             webView.removeJavascriptInterface("TeleprompterRemoteNative");
+            webView.removeJavascriptInterface("TeleprompterNativeHistory");
             webView.destroy();
             webView = null;
         }
