@@ -105,6 +105,8 @@
     lastSeekSent: 0,
     progressSeeking: false,
     progressPointer: null,
+    progressPending: 0,
+    progressPendingAt: 0,
     toastTimer: null,
     stopped: false
   };
@@ -605,32 +607,39 @@
     state.linesVersion = Number(data.linesVersion) || 0;
     state.bg = data.bg || '#000000';
     state.fg = data.fg || '#ffffff';
-    if (!state.seeking) {
-      state.progress = clamp(Number(data.progress) || 0, 0, 1);
-      var offset = Number(data.offset);
-      state.offset = isFinite(offset) ? offset : state.progress * state.textHeight;
-      if (state.playing) {
-        var nowSample = performance.now();
-        if (state.lastSampleAt > 0) {
-          var gap = nowSample - state.lastSampleAt;
-          if (gap > 8 && gap < 500) {
-            state.sampleGaps.push(gap);
-            if (state.sampleGaps.length > 20) state.sampleGaps.shift();
-            var sorted = state.sampleGaps.slice().sort(function (a, b) { return a - b; });
-            var p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
-            state.bufferMs = clamp(p95 * 2 + 30, PREVIEW_BUFFER_MS, 150);
+    if (!state.seeking && !state.progressSeeking) {
+      var incomingProgress = clamp(Number(data.progress) || 0, 0, 1);
+      var keepPending = state.progressPending &&
+        Date.now() - state.progressPendingAt < 1200 &&
+        Math.abs(incomingProgress - state.progressPending) > 0.005;
+      if (!keepPending) {
+        state.progress = incomingProgress;
+        state.progressPending = 0;
+        var offset = Number(data.offset);
+        state.offset = isFinite(offset) ? offset : state.progress * state.textHeight;
+        if (state.playing) {
+          var nowSample = performance.now();
+          if (state.lastSampleAt > 0) {
+            var gap = nowSample - state.lastSampleAt;
+            if (gap > 8 && gap < 500) {
+              state.sampleGaps.push(gap);
+              if (state.sampleGaps.length > 20) state.sampleGaps.shift();
+              var sorted = state.sampleGaps.slice().sort(function (a, b) { return a - b; });
+              var p95 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))];
+              state.bufferMs = clamp(p95 * 2 + 30, PREVIEW_BUFFER_MS, 150);
+            }
           }
+          state.lastSampleAt = nowSample;
+          state.previewSamples.push({ t: nowSample, offset: state.offset });
+          if (state.previewSamples.length > 40) state.previewSamples.shift();
+          if (state.previewSamples.length === 1) state.renderOffset = state.offset;
+        } else {
+          state.previewSamples = [];
+          state.sampleGaps = [];
+          state.lastSampleAt = 0;
+          state.bufferMs = PREVIEW_BUFFER_MS;
+          state.renderOffset = state.offset;
         }
-        state.lastSampleAt = nowSample;
-        state.previewSamples.push({ t: nowSample, offset: state.offset });
-        if (state.previewSamples.length > 40) state.previewSamples.shift();
-        if (state.previewSamples.length === 1) state.renderOffset = state.offset;
-      } else {
-        state.previewSamples = [];
-        state.sampleGaps = [];
-        state.lastSampleAt = 0;
-        state.bufferMs = PREVIEW_BUFFER_MS;
-        state.renderOffset = state.offset;
       }
       state.remainingText = data.remainingText || '--:--';
     }
@@ -1129,6 +1138,8 @@
     state.renderOffset = state.progress * state.textHeight;
     state.progressSeeking = false;
     state.progressPointer = null;
+    state.progressPending = state.progress;
+    state.progressPendingAt = Date.now();
     clearTimeout(state.seekTimer);
     state.seekTimer = null;
     state.lastSeekSent = Date.now();
