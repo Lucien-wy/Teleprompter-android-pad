@@ -1,14 +1,11 @@
 提词器最新版
 
 版本：V1.6.2
-versionCode：1155
-构建时间：2026-12-07
 APK：提词器最新版.apk
 SHA-256：b0e2277e3627f59d2ccd05ebebd3ac95f3db184b95e2b8322ebfb4747c3c9eab
 来源：04_发布安装包/当前版本/teleprompter-v1.6.2-release.apk
-GitHub Release：https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.6.2
+更新时间：2026-12-07 01:44
+GitHub Releases：https://github.com/Lucien-wy/Teleprompter-android-pad/releases
 
 安装：
 adb install -r "提词器最新版.apk"
-
-已安装旧版且签名一致时可直接覆盖，不需要卸载。

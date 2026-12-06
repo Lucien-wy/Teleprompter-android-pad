@@ -14,6 +14,8 @@ if [ -z "${APK:-}" ] || [ ! -f "$APK" ]; then
 fi
 
 VERSION="$(basename "$APK" | sed -E 's/^teleprompter-(v[0-9.]+)-release\.apk$/\1/')"
+VERSION="${VERSION#v}"
+VERSION="V${VERSION}"
 DEST="$ROOT/提词器最新版.apk"
 cp "$APK" "$DEST"
 chmod 644 "$DEST"
