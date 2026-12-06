@@ -45,6 +45,7 @@
     importFile: document.getElementById('importFile'),
     remoteScriptInput: document.getElementById('remoteScriptInput'),
     sendScriptBtn: document.getElementById('sendScriptBtn'),
+    clearScriptBtn: document.getElementById('clearScriptBtn'),
     toast: document.getElementById('toast')
   };
 
@@ -60,6 +61,8 @@
     sideMargin: 5,
     mirror: false,
     eyeLine: false,
+    eyeLinePending: null,
+    eyeLinePendingAt: 0,
     eyeLineY: 0.42,
     eyeYDragging: false,
     eyeYPending: 0,
@@ -589,7 +592,15 @@
     state.lineHeight = acceptSetting('line', clamp(Number(data.lineHeight) || 1.6, 1, 2), state.lineHeight, 0.05);
     state.sideMargin = acceptSetting('margin', clamp(Number(data.sideMargin) || 0, 0, 20), state.sideMargin, 0.5);
     state.mirror = !!data.mirror;
-    state.eyeLine = !!data.eyeLine;
+    var incomingEye = !!data.eyeLine;
+    if (state.eyeLinePending !== null &&
+        Date.now() - state.eyeLinePendingAt < 1500 &&
+        incomingEye !== state.eyeLinePending) {
+      // 刚点击眼线开关，忽略命令确认前回传的旧状态，避免闪一下。
+    } else {
+      state.eyeLine = incomingEye;
+      if (incomingEye === state.eyeLinePending) state.eyeLinePending = null;
+    }
     var incomingEyeY = clamp(Number(data.eyeLineY) || 0.42, 0.05, 0.95);
     if (!state.eyeYDragging) {
       if (state.eyeYPending && Date.now() - state.eyeYPendingAt < 1200 &&
@@ -1361,9 +1372,18 @@
     els.eyeLineBtn.addEventListener('click', function () {
       if (!state.stage) return;
       state.eyeLine = !state.eyeLine;
+      state.eyeLinePending = state.eyeLine;
+      state.eyeLinePendingAt = Date.now();
       renderEyeLine();
       sendCommand('setEyeLine', state.eyeLine);
     });
+    if (els.clearScriptBtn) {
+      els.clearScriptBtn.addEventListener('click', function () {
+        els.remoteScriptInput.value = '';
+        els.remoteScriptInput.focus();
+        showToast('输入框已清空');
+      });
+    }
     var eyeDrag = { active: false, pointerId: null };
     els.previewEyeHandle.addEventListener('pointerdown', function (e) {
       if (!state.stage || !state.eyeLine) return;

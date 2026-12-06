@@ -1,7 +1,7 @@
 {
   "name": "提词器",
   "short_name": "提词器",
-  "version": "1.5.9",
+  "version": "1.6.0",
   "description": "为平板设计的提词器：字号、速度、配色、镜像、剩余时间，以及手机局域网遥控。",
   "lang": "zh-CN",
   "start_url": "./",
