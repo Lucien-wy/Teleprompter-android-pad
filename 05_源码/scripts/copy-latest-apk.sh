@@ -6,8 +6,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC_DIR="$ROOT/04_发布安装包"
 
-APK="$(find "$SRC_DIR" -type f -name 'teleprompter-v*-release.apk' -print0 \
-  | xargs -0 ls -t 2>/dev/null | head -1 || true)"
+# 注意：find 没有结果时不能直接 xargs ls，否则 ls 会列当前目录。
+APK="$(find "$SRC_DIR" -type f -name 'teleprompter-v*-release.apk' \
+  -exec ls -t {} + 2>/dev/null | head -1 || true)"
 
 if [ -z "${APK:-}" ] || [ ! -f "$APK" ]; then
   echo "错误：没有找到 release APK，请先下载/构建到 04_发布安装包/当前版本/"

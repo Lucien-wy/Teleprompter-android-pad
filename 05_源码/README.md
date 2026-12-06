@@ -26,8 +26,9 @@ python3 -m http.server 8000 --bind 0.0.0.0
 
 ## 构建 Android
 
+在仓库根目录执行：
+
 ```bash
-cd ..
 bash 05_源码/scripts/sync-web-assets.sh
 cd 05_源码/android
 gradle --no-daemon assembleRelease
