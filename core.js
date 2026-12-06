@@ -311,6 +311,7 @@
     switch (action) {
       case 'togglePlay':
       case 'restart':
+      case 'startStage':
         return { action: action };
 
       case 'setCpm':

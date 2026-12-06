@@ -449,3 +449,16 @@ html.is-immersive .app { padding-top: max(10px, calc(env(safe-area-inset-top, 0p
   background: rgba(255, 221, 45, 0.95);
   box-shadow: 0 0 14px rgba(255, 221, 45, 0.45);
 }
+
+/* 遥控立即开始按钮 */
+.stage-gate .stage-start {
+  width: 100%; margin-top: 9px; min-height: 44px;
+  border: 0; border-radius: 12px; background: var(--accent); color: #17130a;
+  font-size: 13.5px; font-weight: 700;
+}
+
+/* 遥控预览眼线 50% 透明度 */
+.preview-eye-line-shape {
+  background: rgba(255, 221, 45, 0.5);
+  box-shadow: 0 0 12px rgba(255, 221, 45, 0.22);
+}

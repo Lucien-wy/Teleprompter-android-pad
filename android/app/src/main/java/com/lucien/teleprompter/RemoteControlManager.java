@@ -254,15 +254,15 @@ public class RemoteControlManager {
      * 与 app.js 的既有 setter 中完成。
      */
     public boolean dispatchCommand(JSONObject command) {
-        if (!isStageActive()) return false;
-
         String action = command.optString("action", "");
+        if (!isStageActive() && !"startStage".equals(action)) return false;
         JSONObject normalized = new JSONObject();
         try {
             normalized.put("action", action);
             switch (action) {
                 case "togglePlay":
                 case "restart":
+                case "startStage":
                     break;
                 case "setCpm":
                 case "setFontSize":

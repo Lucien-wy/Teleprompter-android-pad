@@ -1944,3 +1944,41 @@ body { background-attachment: fixed; }
   .remaining-time { font-size: 18px; }
   .script-actions .btn { white-space: nowrap; }
 }
+
+/* ==================== V1.6.1 修正 ==================== */
+
+/* 眼线亮度保持，但整体透明度 50% */
+.eye-line-shape {
+  background: rgba(255, 221, 45, 0.5);
+  box-shadow: 0 0 12px rgba(255, 221, 45, 0.22);
+}
+
+/* 舞台显示控件/剩余时间：大屏也缩小，模糊降到 10px */
+.show-controls {
+  width: 82px;
+  min-height: 38px;
+  right: 82px;
+  bottom: 16px;
+  font-size: 12px;
+  background: rgba(17, 19, 23, 0.4);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.remaining-pill {
+  padding: 6px 14px;
+  gap: 6px;
+  background: rgba(8, 8, 10, 0.4);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.remaining-label { font-size: 10px; }
+.remaining-time { font-size: 20px; }
+
+/* 手机横屏历史：略缩高度 + 底部渐隐，避免第三条被硬切 */
+@media (max-width: 950px) and (max-height: 500px) {
+  .history-pane { height: 184px; }
+  .history-list {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent 100%);
+  }
+}

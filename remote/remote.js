@@ -25,6 +25,7 @@
     progressTrack: document.getElementById('progressTrack'),
     remainingTime: document.getElementById('remainingTime'),
     stageGate: document.getElementById('stageGate'),
+    startStageBtn: document.getElementById('startStageBtn'),
     controls: document.getElementById('controls'),
     playBtn: document.getElementById('playBtn'),
     restartBtn: document.getElementById('restartBtn'),
@@ -1368,6 +1369,16 @@
       }
       sendCommand('togglePlay');
     });
+    if (els.startStageBtn) {
+      els.startStageBtn.addEventListener('click', function () {
+        if (!state.connected) { showToast('遥控端尚未连接'); return; }
+        if (!state.stage && Number(state.charCount) <= 0) {
+          showToast('被控端还未载入内容');
+          return;
+        }
+        sendCommand('startStage');
+      });
+    }
     els.restartBtn.addEventListener('click', function () { sendCommand('restart'); });
     els.eyeLineBtn.addEventListener('click', function () {
       if (!state.stage) return;

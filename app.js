@@ -1434,7 +1434,8 @@
       viewportHeight: els.stageView.clientHeight || window.innerHeight,
       remainingSeconds: remaining,
       remainingText: C.formatDuration(remaining),
-      charCount: state.metrics.charCount,
+      charCount: C.countChars(state.view === 'stage'
+        ? state.text : (els.scriptInput.value || '')),
       linesVersion: state.previewLinesVersion,
       controlsHidden: !!state.controlsHidden,
       ts: Date.now()
@@ -1450,13 +1451,24 @@
   }
 
   function applyRemoteCommand(raw) {
-    if (state.view !== 'stage') return false;
     var cmd = raw;
     if (typeof raw === 'string') {
       try { cmd = JSON.parse(raw); } catch (e) { return false; }
     }
     var normalized = C.normalizeRemoteCommand(cmd);
     if (!normalized) return false;
+
+    if (state.view !== 'stage') {
+      if (normalized.action !== 'startStage') return false;
+      var remoteText = els.scriptInput.value || '';
+      if (C.countChars(remoteText) === 0) {
+        showToast('被控端还未载入内容');
+        return false;
+      }
+      state.text = remoteText;
+      enterStage({ autoPlay: true });
+      return true;
+    }
 
     switch (normalized.action) {
       case 'togglePlay':
@@ -1492,6 +1504,9 @@
         break;
       case 'seekRatio':
         seekToRatio(normalized.value);
+        break;
+      case 'startStage':
+        if (!state.playing) play();
         break;
       default:
         return false;
