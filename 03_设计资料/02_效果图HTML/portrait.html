@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=438, initial-scale=1">
+<title>提词器 · 设计稿 · 手机竖屏</title>
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<div class="screen portrait">
+  <header class="header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <div class="brand-copy">
+        <div class="eyebrow">TELEPROMPTER</div>
+        <h1>提词器</h1>
+      </div>
+    </div>
+    <div class="stat"><b>0 字</b><span class="dot">·</span><span>预计 00:00</span><span class="dot">·</span><span class="ver">V1.4.1</span></div>
+  </header>
+
+  <div class="remote-bar">
+    <button class="remote-card control" type="button">
+      <span class="remote-icon" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/>
+            <rect x="8" y="8" width="3" height="3" rx=".6"/>
+            <rect x="13" y="8" width="3" height="3" rx=".6"/>
+            <rect x="8" y="13" width="3" height="3" rx=".6"/>
+            <path d="M13 13h1.4v1.4H13zM15.4 15.4H17v1.6h-1.6z"/>
+          </svg>
+</span>
+      <span class="remote-copy"><strong>被控</strong><small>等待遥控连接</small></span>
+      <span class="remote-chev">›</span>
+    </button>
+    <button class="remote-card remote" type="button">
+      <span class="remote-icon" aria-hidden="true">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.8" y="4" width="18.4" height="12.6" rx="2.2"/>
+            <path d="M8.2 20.4h7.6M12 16.6v3.8"/>
+            <path d="M8.5 9.2a5.1 5.1 0 0 1 7 0M10.4 11.2a2.6 2.6 0 0 1 3.2 0"/>
+          </svg>
+</span>
+      <span class="remote-copy"><strong>遥控</strong><small>扫码连接题词端</small></span>
+      <span class="remote-chev">›</span>
+    </button>
+  </div>
+
+  <section class="editor-card">
+    <div class="editor-meta"><span>SCRIPT</span><span>0 字</span></div>
+    <div class="editor-body">
+      <div class="placeholder">
+        在这里输入或粘贴你的提词稿……
+        <span class="hint">支持直接粘贴，或导入 txt / doc / docx / rtf。<br>也可以长按编辑区粘贴。</span>
+      </div>
+      <div class="editor-foot">
+        <div class="action-row">
+          <button class="btn" type="button">导入文档</button>
+          <button class="btn" type="button">粘贴</button>
+          <button class="btn danger" type="button">清空</button>
+        </div>
+      </div>
+    </div>
+    <p class="save-note">文本自动保存在本机</p>
+  </section>
+
+  <section class="history-card">
+    <div class="history-head">
+      <div class="history-title"><h2>提词历史</h2><span>0 / 10</span></div>
+      <div class="history-actions">
+        <button class="btn" type="button">保存当前</button>
+        <button class="btn danger" type="button">清空历史</button>
+      </div>
+    </div>
+    <div class="history-empty">
+      <strong>还没有历史记录</strong>
+      <span>开始提词后会自动保存一条</span>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <button class="start-btn" type="button">开始提词 <span class="arrow">→</span></button>
+  </footer>
+</div>
+</body>
+</html>

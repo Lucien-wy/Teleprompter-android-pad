@@ -12,6 +12,10 @@ android/app/src/main/assets/www/
 # Local build artifacts
 dist/
 
+# 中文发布归档：APK 不进 Git，只保留说明和校验文件
+04_发布安装包/历史版本/
+04_发布安装包/当前版本/*.apk
+
 # Signing material must never be committed (repo is public)
 .signing/
 android/keystore.properties

@@ -6,6 +6,18 @@ V1.6.2 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），�
 
 ![提词舞台预览](preview/stage.png)
 
+## 仓库导航
+
+- [从这里开始](02_项目文档/00_从这里开始.md)
+- [目录与文件说明](02_项目文档/02_目录与文件说明.md)
+- [构建、发布与签名](02_项目文档/03_构建发布与签名.md)
+- [遥控同步原理](02_项目文档/04_遥控同步原理.md)
+- [已知问题与后续](02_项目文档/06_已知问题与后续.md)
+- [给下一个 Agent 的交接单](02_项目文档/07_给下一个Agent的交接单.md)
+- [使用说明](01_使用说明/README.md)
+- [设计资料](03_设计资料/README.md)
+- [发布安装包](04_发布安装包/README.md)
+
 ## 功能
 
 - **编辑页**：输入框约占屏幕五分之二，下方直接显示历史列表；支持自由输入、一键读取剪贴板粘贴（浏览器不允许时回退为长按粘贴）；字数与预计朗读时长实时统计；文本自动保存在本机。
@@ -22,7 +34,7 @@ V1.6.2 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），�
 - **完成态**：播放到结尾自动停止并提示，可一键重播。
 - **屏幕常亮**：优先申请 Wake Lock；HTTP 非安全上下文下无法保证常亮，会提示关闭手机自动锁屏（见“已知限制”）。
 - **手机遥控**：Android APK 可在同一热点/局域网内用手机浏览器查看**文本渲染的实时预览**（与平板同比例、SSE 推送真实 offset + 90ms 缓冲插值），并调整字号、速度、行距、边距、镜像、播放/暂停/重来；服务需主动开启，带 6 位 PIN 保护。预览不再抓屏，遥控开启不会拖慢平板滚动。
-- **Android APK**：V1.2.3 固定签名，页面与遥控服务全部打包在 APK 内；`INTERNET` 权限只用于监听本地端口，不访问外网。
+- **Android APK**：V1.6.2 固定签名，页面与遥控服务全部打包在 APK 内；`INTERNET` 权限只用于监听本地端口，不访问外网。
 - **语音接口预留**：只提供 `TeleprompterVoice` 接口与纯逻辑对齐函数，不启用麦克风、不联网。
 
 ## 快速开始
@@ -106,18 +118,18 @@ Android 平板使用 Chrome 打开同一地址，通过菜单「添加到主屏�
 V1.6.2 提供固定签名的 release APK，签名密钥只保存在本机 `.signing/`，已加入 `.gitignore`，不会提交到公开仓库。
 
 - 仓库：<https://github.com/Lucien-wy/Teleprompter-android-pad>
-- **本地 APK**：[dist/teleprompter-v1.6.2-release.apk](dist/teleprompter-v1.6.2-release.apk)
+- **本地 APK**：[04_发布安装包/当前版本/teleprompter-v1.6.2-release.apk](04_发布安装包/当前版本/teleprompter-v1.6.2-release.apk)
 - 本地 APK SHA-256：`b0e2277e3627f59d2ccd05ebebd3ac95f3db184b95e2b8322ebfb4747c3c9eab`
 - 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
-- 包名/版本：`com.lucien.teleprompter` / versionCode 1053 / versionName 1.2.9
+- 包名/版本：`com.lucien.teleprompter` / versionCode 1155 / versionName 1.6.2
 - 权限：`android.permission.INTERNET`（仅本地监听）；无 `RECORD_AUDIO`、定位、存储权限
 - GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.6.2>（签名工作流运行后创建/更新）
 
 ### 安装与升级
 
-1. 已安装 V1.0.0（104）、V1.1.0（1005）、V1.1.1（1006）、V1.1.2（1007）、V1.2.0（1008）、V1.2.1（1030）、V1.2.2（1033）、V1.2.3（1036）、V1.2.4（1039）或 V1.2.5（1042）：可直接覆盖安装 V1.2.6（1045），不需要卸载。
-2. 如果平板仍是更早的 CI debug 签名包，签名不同，需卸载一次。
-3. 之后所有使用同一把 `.signing/release.jks` 签名、且 versionCode 递增的 APK 都可以直接覆盖安装。
+1. 已安装任意 V1.0.0 及之后的 release 签名版本，可直接覆盖安装 V1.6.2（1155），不需要卸载。
+2. 如果平板仍是早期 CI debug 签名包，签名不同，需卸载一次。
+3. 所有使用同一把 `.signing/release.jks` 签名、且 versionCode 递增的 APK 都可以直接覆盖安装。
 
 ### 固定签名与 GitHub Actions
 
@@ -125,7 +137,7 @@ V1.6.2 提供固定签名的 release APK，签名密钥只保存在本机 `.sign
 - 密码：`.signing/keystore.properties`。**务必把整个 `.signing/` 目录备份到安全位置；丢失后无法再覆盖升级。**
 - GitHub Actions 使用 encrypted secrets；当前仓库使用单个 `TELEPROMPT` secret，内容为 `.signing/github-secrets.txt` 整份文件；工作流会自动解析。
 - 也支持拆成四个独立 secret：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
-- 运行 **Android Build & Release** 工作流（手动 `workflow_dispatch` 或 push tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1059，高于已安装的 1056。
+- 运行 **Android Build & Release** 工作流（手动 `workflow_dispatch` 或 push tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1155，高于已安装的 1152。
 - 只有一个工作流文件 `android.yml`：main push 只跑 debug 测试包；tag 或手动 dispatch 才跑签名 release。tag push 不会再额外重复跑一遍 debug。
 - CI 会检查 APK 存在 `INTERNET`、没有 `RECORD_AUDIO`，并用 `apksigner` 校验签名。
 
@@ -270,27 +282,23 @@ http://127.0.0.1:8000/tests.html
 ## 目录结构
 
 ```
-Pad提词器/
-├── index.html                        # 编辑页 + 提词舞台
-├── styles.css                        # 布局、主题、响应式与安全区适配
-├── core.js                           # 纯逻辑：字数、速度、剩余时间、设置、历史、语音对齐
-├── voice.js                          # 语音识别跟随预留接口（未启用）
-├── app.js                            # 交互、状态、持久化、滚动引擎、手势、语音/遥控接入
-├── tests.html                        # 核心逻辑、语音接口与遥控命令自测页
-├── manifest.json                     # PWA 清单（version: 1.1.0）
-├── icons/                            # Web/PWA 图标
-├── preview/                          # 预览截图
-├── tools/
-│   ├── make-icons.py                 # 生成 PWA 图标
-│   └── make-android-icons.py         # 生成 Android mipmap 图标
-├── remote/                            # 手机遥控页（index/css/js/icon）
-├── scripts/
-│   └── sync-web-assets.sh            # 同步 Web + remote 资源到 Android assets
-├── android/                          # Android WebView 壳工程、遥控服务与状态/文稿接口
-├── .github/workflows/
-│   └── android.yml                   # 单一工作流：debug 构建 / 签名 release 发布
-├── .gitignore
-├── start.command                     # Web 版本地启动脚本
+Pad提词器/                            ← Git 仓库根目录，.git 在此
+├── 01_使用说明/                      ← 面向使用者的中文说明
+├── 02_项目文档/                      ← 交接、架构、构建、同步协议
+├── 03_设计资料/                      ← 页面效果图、HTML 设计稿、图标方案
+├── 04_发布安装包/
+│   ├── 当前版本/                     ← 最新 APK、SHA、安装说明（APK 不进 Git）
+│   └── 历史版本/                     ← 旧 APK 归档（不进 Git）
+├── index.html / styles.css / app.js   ← Web 编辑页与舞台
+├── core.js / voice.js                ← 纯逻辑与语音预留
+├── remote/                           ← 手机遥控页
+├── tests.html                        ← 152 项 Web 自测
+├── icons/ / preview/ / tools/        ← PWA 图标、截图、生成工具
+├── scripts/sync-web-assets.sh        ← 同步 Web/遥控资源到 Android assets
+├── android/                          ← Android WebView 壳、遥控服务、签名构建
+├── .github/workflows/android.yml     ← 唯一工作流：main debug / tag release
+├── .signing/                         ← 固定签名材料（已忽略，必须备份）
+├── start.command                     ← 本地 Web 启动脚本
 └── README.md
 ```
 
