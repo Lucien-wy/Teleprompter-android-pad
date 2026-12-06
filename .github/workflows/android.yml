@@ -58,17 +58,17 @@ jobs:
           /tmp/gradle-8.11.1/bin/gradle --version
 
       - name: Sync web assets
-        run: bash scripts/sync-web-assets.sh
+        run: bash 05_源码/scripts/sync-web-assets.sh
 
       - name: Build debug APK
-        working-directory: android
+        working-directory: 05_源码/android
         run: /tmp/gradle-8.11.1/bin/gradle --no-daemon assembleDebug
 
       - name: Verify debug APK
         run: |
           set -e
           APK="teleprompter-${APP_VERSION}-debug.apk"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "$APK"
+          cp 05_源码/android/app/build/outputs/apk/debug/app-debug.apk "$APK"
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           AAPT="$SDK/build-tools/35.0.0/aapt"
           APKSIGNER="$SDK/build-tools/35.0.0/apksigner"
@@ -184,17 +184,17 @@ jobs:
             exit 1
           fi
           printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
-            "$RUNNER_TEMP/release.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/keystore.properties
-          chmod 600 "$RUNNER_TEMP/release.jks" android/keystore.properties
+            "$RUNNER_TEMP/release.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > 05_源码/android/keystore.properties
+          chmod 600 "$RUNNER_TEMP/release.jks" 05_源码/android/keystore.properties
 
       - name: Sync web assets
-        run: bash scripts/sync-web-assets.sh
+        run: bash 05_源码/scripts/sync-web-assets.sh
 
       - name: Compute version code
         run: echo "VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
-        working-directory: android
+        working-directory: 05_源码/android
         run: /tmp/gradle-8.11.1/bin/gradle --no-daemon assembleRelease
 
       - name: Verify signed APK
@@ -204,7 +204,7 @@ jobs:
           AAPT="$SDK/build-tools/35.0.0/aapt"
           APKSIGNER="$SDK/build-tools/35.0.0/apksigner"
           APK="teleprompter-${APP_VERSION}-release.apk"
-          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          cp 05_源码/android/app/build/outputs/apk/release/app-release.apk "$APK"
           "$AAPT" dump permissions "$APK" | tee permissions-release.txt
           if ! grep -q "android.permission.INTERNET" permissions-release.txt; then
             echo "错误：局域网遥控需要 INTERNET 权限"

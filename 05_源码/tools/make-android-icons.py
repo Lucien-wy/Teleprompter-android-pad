@@ -4,7 +4,7 @@ import os
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "icons", "icon-512.png")
+SRC = os.path.join(ROOT, "web", "icons", "icon-512.png")
 RES = os.path.join(ROOT, "android", "app", "src", "main", "res")
 
 DENSITIES = {

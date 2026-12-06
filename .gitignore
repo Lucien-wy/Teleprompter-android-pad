@@ -3,11 +3,11 @@
 *.iml
 
 # Android build output
-android/.gradle/
-android/build/
-android/app/build/
-android/local.properties
-android/app/src/main/assets/www/
+05_源码/android/.gradle/
+05_源码/android/build/
+05_源码/android/app/build/
+05_源码/android/local.properties
+05_源码/android/app/src/main/assets/www/
 
 # Local build artifacts
 dist/
@@ -18,4 +18,4 @@ dist/
 
 # Signing material must never be committed (repo is public)
 .signing/
-android/keystore.properties
+05_源码/android/keystore.properties

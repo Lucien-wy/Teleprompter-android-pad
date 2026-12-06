@@ -1,22 +1,23 @@
 #!/bin/bash
-# 把根目录 Web 资源同步到 Android assets/www（构建生成物，不手工修改）。
+# 把 05_源码/web 同步到 05_源码/android/app/src/main/assets/www（构建生成物，不手工修改）。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+SOURCE="$ROOT/web"
 DEST="$ROOT/android/app/src/main/assets/www"
 
 rm -rf "$DEST"
 mkdir -p "$DEST"
 
-cp "$ROOT/index.html" "$DEST/"
-cp "$ROOT/styles.css" "$DEST/"
-cp "$ROOT/core.js" "$DEST/"
-cp "$ROOT/voice.js" "$DEST/"
-cp "$ROOT/app.js" "$DEST/"
-cp "$ROOT/manifest.json" "$DEST/"
-cp -R "$ROOT/icons" "$DEST/icons"
-cp -R "$ROOT/vendor" "$DEST/vendor"
-cp -R "$ROOT/remote" "$DEST/remote"
+cp "$SOURCE/index.html" "$DEST/"
+cp "$SOURCE/styles.css" "$DEST/"
+cp "$SOURCE/core.js" "$DEST/"
+cp "$SOURCE/voice.js" "$DEST/"
+cp "$SOURCE/app.js" "$DEST/"
+cp "$SOURCE/manifest.json" "$DEST/"
+cp -R "$SOURCE/icons" "$DEST/icons"
+cp -R "$SOURCE/vendor" "$DEST/vendor"
+cp -R "$SOURCE/remote" "$DEST/remote"
 
 # 打包进 APK 的页面资源不得依赖网络。
 if grep -R -n -E "https?://" "$DEST" --include="*.html" --include="*.css" --include="*.js"     --exclude-dir=vendor >/dev/null; then

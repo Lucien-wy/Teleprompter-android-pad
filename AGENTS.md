@@ -11,7 +11,7 @@
 ## 硬性约束
 
 - 不要移动仓库根目录或 `.git`；远端是 `git@github.com:Lucien-wy/Teleprompter-android-pad.git`。
-- 不要提交 `.signing/`、`android/keystore.properties`。
+- 不要提交 `.signing/`、`05_源码/android/keystore.properties`。
 - 不要更换固定签名。
 - 不要改 `/api/lines`、`extractPreviewLines()`、遥控 `previewLines` 行片段协议。
 - PAD 大屏布局不要被手机媒体查询覆盖，除非用户明确要求。

@@ -4,7 +4,7 @@ import os
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "icons")
+OUT = os.path.join(ROOT, "web", "icons")
 os.makedirs(OUT, exist_ok=True)
 
 

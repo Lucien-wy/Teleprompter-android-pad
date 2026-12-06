@@ -4,7 +4,7 @@
 
 V1.6.2 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），新增**手机局域网遥控**：手机连接同一 Wi-Fi/热点后，可在浏览器里查看与平板同比例的实时文本预览，并远程调整字号、速度、行距、边距、镜像与播放状态。语音识别接口仍为预留，未申请麦克风权限。
 
-![提词舞台预览](preview/stage.png)
+![提词舞台预览](05_源码/web/preview/stage.png)
 
 ## 仓库导航
 
@@ -41,10 +41,10 @@ V1.6.2 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），�
 
 ### 1. 在 Mac 上启动
 
-双击项目中的 `start.command`，或在终端执行：
+双击 `05_源码/web/start.command`，或在终端执行：
 
 ```bash
-cd "/Users/lucien/Desktop/Vibe Coding/提词器/Pad提词器"
+cd "/Users/lucien/Desktop/Vibe Coding/提词器/Pad提词器/05_源码/web"
 python3 -m http.server 8000 --bind 0.0.0.0
 ```
 
@@ -68,7 +68,7 @@ iPad 访问：http://192.168.31.118:8000
 
 Android 平板使用 Chrome 打开同一地址，通过菜单「添加到主屏幕」即可。
 
-> 不需要服务器时，也可以把项目目录交给任意静态托管服务；但直接双击 `index.html` 以 `file://` 打开会受浏览器安全限制，剪贴板等能力不可用，不推荐。
+> 不需要服务器时，也可以把 `05_源码/web/` 目录交给任意静态托管服务；但直接双击 `index.html` 以 `file://` 打开会受浏览器安全限制，剪贴板等能力不可用，不推荐。
 
 ## 手机遥控（V1.1.0 起）
 
@@ -144,7 +144,7 @@ V1.6.2 提供固定签名的 release APK，签名密钥只保存在本机 `.sign
 ### 构建
 
 - `android.yml`：单一工作流。push `main` 构建 debug artifact；push tag 或手动 `workflow_dispatch` 构建固定签名 release 并更新 GitHub Release。
-- 同一工作流会执行 `scripts/sync-web-assets.sh`，把根目录 Web 资源、`remote/` 遥控页复制到 `android/app/src/main/assets/www/`。
+- 同一工作流会执行 `05_源码/scripts/sync-web-assets.sh`，把 `05_源码/web/` 的 Web 资源和 `05_源码/web/remote/` 遥控页复制到 `05_源码/android/app/src/main/assets/www/`。
 - 不会再因为一次 main + tag 推送出现重复的 debug 运行；main 和 tag 各自对应一个运行。
 - APK 内所有页面与遥控资源均为本地文件，不依赖 CDN。
 
@@ -234,14 +234,14 @@ ASR 引擎（Android SpeechRecognizer / 本地模型）
   → 提词滚动位置更新
 ```
 
-“换行”由当前字号/边距排版自然决定；未来需要更精确的行定位时，可在 `app.js` 的 `seekToCharIndex` 内改用 DOM Range 测量字符所在行，**不需要改语音接口**。
+“换行”由当前字号/边距排版自然决定；未来需要更精确的行定位时，可在 `05_源码/web/app.js` 的 `seekToCharIndex` 内改用 DOM Range 测量字符所在行，**不需要改语音接口**。
 
 ### 已预留的代码位置
 
 - `core.js`：`normalizeSpeech()`、`alignSpeech()` 纯逻辑（已有测试）。
 - `voice.js`：`TeleprompterVoice` 控制器。
-- `app.js`：`seekToCharIndex()` 与锚点订阅。
-- `android/.../speech/SpeechBridge.java`：原生语音桥占位类（未注册、无 `RECORD_AUDIO`）。
+- `05_源码/web/app.js`：`seekToCharIndex()` 与锚点订阅。
+- `05_源码/android/.../speech/SpeechBridge.java`：原生语音桥占位类（未注册、无 `RECORD_AUDIO`）。
 
 ### 未来接入注意事项
 
@@ -289,16 +289,17 @@ Pad提词器/                            ← Git 仓库根目录，.git 在此
 ├── 04_发布安装包/
 │   ├── 当前版本/                     ← 最新 APK、SHA、安装说明（APK 不进 Git）
 │   └── 历史版本/                     ← 旧 APK 归档（不进 Git）
-├── index.html / styles.css / app.js   ← Web 编辑页与舞台
-├── core.js / voice.js                ← 纯逻辑与语音预留
-├── remote/                           ← 手机遥控页
-├── tests.html                        ← 152 项 Web 自测
-├── icons/ / preview/ / tools/        ← PWA 图标、截图、生成工具
-├── scripts/sync-web-assets.sh        ← 同步 Web/遥控资源到 Android assets
-├── android/                          ← Android WebView 壳、遥控服务、签名构建
+├── 05_源码/                          ← 所有源码集中在这里
+│   ├── web/                          ← index.html / app.js / styles.css / core.js
+│   │   ├── remote/                   ← 手机遥控页
+│   │   ├── icons/ / preview/         ← PWA 图标与预览截图
+│   │   ├── tests.html                ← 152 项 Web 自测
+│   │   └── start.command             ← 本地 Web 启动脚本
+│   ├── android/                      ← Android WebView 壳、遥控服务、签名构建
+│   ├── scripts/sync-web-assets.sh    ← 同步 Web/遥控资源到 Android assets
+│   └── tools/                        ← 图标生成工具
 ├── .github/workflows/android.yml     ← 唯一工作流：main debug / tag release
 ├── .signing/                         ← 固定签名材料（已忽略，必须备份）
-├── start.command                     ← 本地 Web 启动脚本
 └── README.md
 ```
 

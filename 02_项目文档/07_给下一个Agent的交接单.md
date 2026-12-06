@@ -29,7 +29,7 @@ git@github.com:Lucien-wy/Teleprompter-android-pad.git
 - 版本：1.6.2 / 1155
 - tag：v1.6.2
 - 唯一 CI：`.github/workflows/android.yml`
-- Web 测试：`tests.html` 152 项
+- Web 测试：`05_源码/web/tests.html` 152 项
 - APK：`04_发布安装包/当前版本/teleprompter-v1.6.2-release.apk`
 - 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
 
@@ -46,6 +46,7 @@ git@github.com:Lucien-wy/Teleprompter-android-pad.git
 - 先跑 Web 测试：
 
 ```bash
+cd 05_源码/web
 python3 -m http.server 8000 --bind 0.0.0.0
 # 打开 http://127.0.0.1:8000/tests.html
 ```
@@ -57,10 +58,10 @@ python3 -m http.server 8000 --bind 0.0.0.0
   - `previewLines` 行片段渲染
   - 字符同步路径
 - 涉及原生命令时同时检查：
-  - `remote/remote.js` 的 `sendCommand`
-  - `core.js` 的 `normalizeRemoteCommand`
-  - `RemoteControlManager.dispatchCommand`
-  - `app.js` 的 `applyRemoteCommand`
+  - `05_源码/web/remote/remote.js` 的 `sendCommand`
+  - `05_源码/web/core.js` 的 `normalizeRemoteCommand`
+  - `05_源码/android/app/src/main/java/com/lucien/teleprompter/RemoteControlManager.java` 的 `dispatchCommand`
+  - `05_源码/web/app.js` 的 `applyRemoteCommand`
 
 ## 发布流程
 
