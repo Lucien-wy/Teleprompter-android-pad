@@ -1982,3 +1982,20 @@ body { background-attachment: fixed; }
     mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent 100%);
   }
 }
+
+/* 手机横屏历史：三条完整高度，不留大块空白 */
+@media (max-width: 950px) and (max-height: 500px) {
+  .history-pane { height: 252px; }
+  .history-list {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+@media (max-width: 950px) and (max-height: 500px) {
+  .history-pane { height: 246px; }
+}
+
+@media (max-width: 950px) and (max-height: 500px) {
+  .history-pane { height: 238px; }
+}

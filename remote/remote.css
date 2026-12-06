@@ -462,3 +462,13 @@ html.is-immersive .app { padding-top: max(10px, calc(env(safe-area-inset-top, 0p
   background: rgba(255, 221, 45, 0.5);
   box-shadow: 0 0 12px rgba(255, 221, 45, 0.22);
 }
+
+/* 文稿操作按钮：发送/导入/清空单行排列 */
+.script-actions { display: flex; align-items: stretch; gap: 8px; }
+.script-actions .btn {
+  flex: 1 1 0; min-width: 0; white-space: nowrap;
+  padding: 0 8px; overflow: hidden; text-overflow: ellipsis;
+}
+#sendScriptBtn { flex: 1.35; }
+#clearScriptBtn { flex: 0.75; color: #ff7b7b; border-color: rgba(255, 123, 123, 0.28); }
+#clearScriptBtn:active { color: #ff9a9a; background: rgba(255, 123, 123, 0.08); }

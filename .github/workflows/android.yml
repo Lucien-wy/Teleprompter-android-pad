@@ -10,8 +10,8 @@ permissions:
   contents: write
 
 env:
-  APP_VERSION: "1.6.1"
-  VERSION_NAME: "1.6.1"
+  APP_VERSION: "1.6.2"
+  VERSION_NAME: "1.6.2"
 
 jobs:
   debug:
@@ -78,7 +78,7 @@ jobs:
             exit 1
           fi
           if grep -q "android.permission.RECORD_AUDIO" permissions.txt; then
-            echo "错误：V1.6.1 不应声明 RECORD_AUDIO"
+            echo "错误：V1.6.2 不应声明 RECORD_AUDIO"
             exit 1
           fi
           "$APKSIGNER" verify --verbose "$APK" | tee apksigner.txt
@@ -211,7 +211,7 @@ jobs:
             exit 1
           fi
           if grep -q "android.permission.RECORD_AUDIO" permissions-release.txt; then
-            echo "错误：V1.6.1 不应声明 RECORD_AUDIO"
+            echo "错误：V1.6.2 不应声明 RECORD_AUDIO"
             exit 1
           fi
           "$AAPT" dump badging "$APK" | tee badging-release.txt

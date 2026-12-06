@@ -962,7 +962,8 @@
   /* ==================== 命令 ==================== */
 
   function sendCommand(action, value) {
-    if (!state.connected || !state.stage) return;
+    if (!state.connected) return;
+    if (!state.stage && action !== 'startStage') return;
     var body = { action: action };
     if (value !== undefined) body.value = value;
     fetch(query('/api/command'), {
