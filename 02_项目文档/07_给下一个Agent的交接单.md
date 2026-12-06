@@ -80,8 +80,9 @@ git push origin v1.6.3
 6. 等 GitHub Actions release 成功；
 7. 从 Release 下载 APK；
 8. 校验 SHA-256；
-9. 更新 README / 当前版本安装说明；
-10. 把 APK 放到 `04_发布安装包/当前版本/`（APK 不进 Git）。
+9. 把 APK 放到 `04_发布安装包/当前版本/`（APK 不进 Git）；
+10. 运行 `bash 05_源码/scripts/copy-latest-apk.sh`，刷新根目录 `提词器最新版.apk`；
+11. 更新 README / 当前版本安装说明；根目录 APK 会进入 Git。
 
 ## 签名
 

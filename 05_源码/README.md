@@ -7,6 +7,7 @@
 ├── web/          Web 编辑页、舞台、遥控页、测试、图标、启动脚本
 ├── android/      Android WebView 壳、NanoHTTPD 遥控服务、签名构建
 ├── scripts/      sync-web-assets.sh（Web → Android assets）
+│                 copy-latest-apk.sh（刷新根目录最新版 APK）
 └── tools/        图标生成脚本
 ```
 

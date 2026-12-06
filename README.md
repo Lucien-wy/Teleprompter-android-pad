@@ -118,7 +118,8 @@ Android 平板使用 Chrome 打开同一地址，通过菜单「添加到主屏�
 V1.6.2 提供固定签名的 release APK，签名密钥只保存在本机 `.signing/`，已加入 `.gitignore`，不会提交到公开仓库。
 
 - 仓库：<https://github.com/Lucien-wy/Teleprompter-android-pad>
-- **本地 APK**：[04_发布安装包/当前版本/teleprompter-v1.6.2-release.apk](04_发布安装包/当前版本/teleprompter-v1.6.2-release.apk)
+- **一键取最新版 APK**：[提词器最新版.apk](提词器最新版.apk)
+- **版本化 APK**：[04_发布安装包/当前版本/teleprompter-v1.6.2-release.apk](04_发布安装包/当前版本/teleprompter-v1.6.2-release.apk)
 - 本地 APK SHA-256：`b0e2277e3627f59d2ccd05ebebd3ac95f3db184b95e2b8322ebfb4747c3c9eab`
 - 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
 - 包名/版本：`com.lucien.teleprompter` / versionCode 1155 / versionName 1.6.2
