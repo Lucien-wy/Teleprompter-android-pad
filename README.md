@@ -120,15 +120,15 @@ V1.6.3 提供固定签名的 release APK，签名密钥只保存在本机 `.sign
 - 仓库：<https://github.com/Lucien-wy/Teleprompter-android-pad>
 - **当前版本 APK（按版本号命名）**：[提词器-v1.6.3.apk](提词器-v1.6.3.apk)
 - **版本化 APK**：[04_发布安装包/当前版本/teleprompter-v1.6.3-release.apk](04_发布安装包/当前版本/teleprompter-v1.6.3-release.apk)
-- 本地 APK SHA-256：`b0e2277e3627f59d2ccd05ebebd3ac95f3db184b95e2b8322ebfb4747c3c9eab`
+- 本地 APK SHA-256：`65209072e620cad852ec6c226001d637c25da3557ff7ac8c9b6932a85bd40abb`
 - 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
-- 包名/版本：`com.lucien.teleprompter` / versionCode 1160 / versionName 1.6.3
+- 包名/版本：`com.lucien.teleprompter` / versionCode 1169 / versionName 1.6.3
 - 权限：`android.permission.INTERNET`（仅本地监听）；无 `RECORD_AUDIO`、定位、存储权限
 - GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.6.3>（签名工作流运行后创建/更新）
 
 ### 安装与升级
 
-1. 已安装任意 V1.0.0 及之后的 release 签名版本，可直接覆盖安装 V1.6.3（1160），不需要卸载。
+1. 已安装任意 V1.0.0 及之后的 release 签名版本，可直接覆盖安装 V1.6.3（1169），不需要卸载。
 2. 如果平板仍是早期 CI debug 签名包，签名不同，需卸载一次。
 3. 所有使用同一把 `.signing/release.jks` 签名、且 versionCode 递增的 APK 都可以直接覆盖安装。
 
@@ -138,7 +138,7 @@ V1.6.3 提供固定签名的 release APK，签名密钥只保存在本机 `.sign
 - 密码：`.signing/keystore.properties`。**务必把整个 `.signing/` 目录备份到安全位置；丢失后无法再覆盖升级。**
 - GitHub Actions 使用 encrypted secrets；当前仓库使用单个 `TELEPROMPT` secret，内容为 `.signing/github-secrets.txt` 整份文件；工作流会自动解析。
 - 也支持拆成四个独立 secret：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
-- 运行 **Android Build & Release** 工作流（手动 `workflow_dispatch` 或 push tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1160，高于已安装的 1152。
+- 运行 **Android Build & Release** 工作流（手动 `workflow_dispatch` 或 push tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1169，高于已安装的 1152。
 - 只有一个工作流文件 `android.yml`：main push 只跑 debug 测试包；tag 或手动 dispatch 才跑签名 release。tag push 不会再额外重复跑一遍 debug。
 - CI 会检查 APK 存在 `INTERNET`、没有 `RECORD_AUDIO`，并用 `apksigner` 校验签名。
 
