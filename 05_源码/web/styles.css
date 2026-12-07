@@ -2018,3 +2018,12 @@ body { background-attachment: fixed; }
     height: 238px;
   }
 }
+
+@media (max-width: 950px) and (max-height: 500px) {
+  /* JS 会把历史卡片高度设为整个左列高度（遥控条 + 输入框） */
+  .history-pane {
+    height: 238px;
+    min-height: 0;
+    align-self: start;
+  }
+}

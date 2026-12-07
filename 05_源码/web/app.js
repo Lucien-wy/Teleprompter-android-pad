@@ -968,6 +968,29 @@
     }, 60);
   }
 
+  function syncLandscapeHistoryHeight() {
+    var mobile = window.matchMedia('(max-width: 950px) and (max-height: 500px)').matches;
+    var history = document.querySelector('.history-pane');
+    var column = document.querySelector('.editor-column');
+    if (!history) return;
+    if (!mobile || !column) {
+      history.style.height = '';
+      return;
+    }
+    var height = Math.round(column.getBoundingClientRect().height);
+    if (height > 0) history.style.height = height + 'px';
+  }
+
+  function scheduleLandscapeHistoryHeight() {
+    if (window.requestAnimationFrame) {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(syncLandscapeHistoryHeight);
+      });
+    } else {
+      syncLandscapeHistoryHeight();
+    }
+  }
+
   function syncBottomOffset() {
     if (state.view !== 'stage') {
       els.stageView.style.setProperty('--bottom-offset', '0px');
@@ -2162,17 +2185,24 @@
     };
     mergeNativeHistory();
     syncStatsPlacement();
+    scheduleLandscapeHistoryHeight();
     if (window.matchMedia) {
       var statsMq = window.matchMedia('(max-width: 700px)');
       var onStatsMq = function () { syncStatsPlacement(); };
       if (statsMq.addEventListener) statsMq.addEventListener('change', onStatsMq);
       else if (statsMq.addListener) statsMq.addListener(onStatsMq);
-      window.addEventListener('resize', syncStatsPlacement);
+      window.addEventListener('resize', function () {
+        syncStatsPlacement();
+        scheduleLandscapeHistoryHeight();
+      });
       window.addEventListener('scroll', function () {
         if (window.requestAnimationFrame) requestAnimationFrame(positionFooterStats);
         else positionFooterStats();
       }, { passive: true });
-      window.addEventListener('load', positionFooterStats);
+      window.addEventListener('load', function () {
+        positionFooterStats();
+        scheduleLandscapeHistoryHeight();
+      });
       setTimeout(positionFooterStats, 250);
     }
     if (window.TeleprompterAndroid) {

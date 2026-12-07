@@ -26,11 +26,11 @@ git@github.com:Lucien-wy/Teleprompter-android-pad.git
 
 ## 当前状态
 
-- 版本：1.6.5 / 1175
-- tag：v1.6.5
+- 版本：1.6.6 / 1175
+- tag：v1.6.6
 - 唯一 CI：`.github/workflows/android.yml`
 - Web 测试：`05_源码/web/tests.html` 126 项
-- APK：`04_发布安装包/当前版本/teleprompter-v1.6.5-release.apk`
+- APK：`04_发布安装包/当前版本/teleprompter-v1.6.6-release.apk`
 - 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
 
 ## 必读
@@ -72,9 +72,9 @@ python3 -m http.server 8000 --bind 0.0.0.0
 5. 打 tag：
 
 ```bash
-git tag -a v1.6.5 -m "V1.6.5"
+git tag -a v1.6.6 -m "V1.6.6"
 git push origin main
-git push origin v1.6.5
+git push origin v1.6.6
 ```
 
 6. 等 GitHub Actions release 成功；

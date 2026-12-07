@@ -481,6 +481,7 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "二维码不是遥控地址", Toast.LENGTH_SHORT).show();
                 return;
             }
+            RemoteSessionStore.remember(this, content);
             Intent intent = new Intent(this, RemoteActivity.class);
             intent.putExtra(RemoteActivity.EXTRA_URL, content);
             startActivity(intent);
