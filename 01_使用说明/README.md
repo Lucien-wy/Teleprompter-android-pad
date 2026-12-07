@@ -6,14 +6,14 @@
 - [手机遥控使用](手机遥控使用.md)
 - [舞台操作](舞台操作.md)
 
-当前版本：**V1.6.4**（versionCode 1172）。
+当前版本：**V1.6.5**（versionCode 1172）。
 
 APK 位置：
 
 ```text
-04_发布安装包/当前版本/teleprompter-v1.6.4-release.apk
+04_发布安装包/当前版本/teleprompter-v1.6.5-release.apk
 ```
 
 正式发布页：
 
-https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.6.4
+https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.6.5

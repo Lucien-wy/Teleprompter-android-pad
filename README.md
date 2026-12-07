@@ -1,8 +1,8 @@
-# 提词器 · PAD 提词工具 V1.6.4
+# 提词器 · PAD 提词工具 V1.6.5
 
 为平板（iPad / Android 平板）设计的轻量提词器：纯静态网页，也可打包成无需互联网的 Android APK；V1.1.0 起支持手机局域网遥控。编辑页上方是约五分之二屏高的输入框，下方直接列出最近 10 条历史文稿，滑动即可选择；一键进入沉浸式提词界面，可调字号、行距、两侧页边距、滚动速度、背景/文字颜色，文字默认居中对齐，支持左右镜像，实时显示按当前速度计算的剩余时间。
 
-V1.6.4 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），新增**手机局域网遥控**：手机连接同一 Wi-Fi/热点后，可在浏览器里查看与平板同比例的实时文本预览，并远程调整字号、速度、行距、边距、镜像与播放状态。
+V1.6.5 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），新增**手机局域网遥控**：手机连接同一 Wi-Fi/热点后，可在浏览器里查看与平板同比例的实时文本预览，并远程调整字号、速度、行距、边距、镜像与播放状态。
 
 ![提词舞台预览](05_源码/web/preview/stage.png)
 
@@ -35,7 +35,7 @@ V1.6.4 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），�
 - **完成态**：播放到结尾自动停止并提示，可一键重播。
 - **屏幕常亮**：优先申请 Wake Lock；HTTP 非安全上下文下无法保证常亮，会提示关闭手机自动锁屏（见“已知限制”）。
 - **手机遥控**：Android APK 可在同一热点/局域网内用手机浏览器查看**文本渲染的实时预览**（与平板同比例、SSE 推送真实 offset + 90ms 缓冲插值），并调整字号、速度、行距、边距、镜像、播放/暂停/重来；服务需主动开启，带 6 位 PIN 保护。预览不再抓屏，遥控开启不会拖慢平板滚动。
-- **Android APK**：V1.6.4 固定签名，页面与遥控服务全部打包在 APK 内；`INTERNET` 权限只用于监听本地端口，不访问外网。
+- **Android APK**：V1.6.5 固定签名，页面与遥控服务全部打包在 APK 内；`INTERNET` 权限只用于监听本地端口，不访问外网。
 
 ## 快速开始
 
@@ -113,22 +113,22 @@ Android 平板使用 Chrome 打开同一地址，通过菜单「添加到主屏�
 - 平板与手机必须在同一子网；手机使用移动数据时，局域网地址仍可访问。
 - 预览只同步文稿、排版和滚动位置，不采集摄像头画面，也不录音；数据只在局域网内传输。
 
-## Android APK（V1.6.4）
+## Android APK（V1.6.5）
 
-V1.6.4 提供固定签名的 release APK，签名密钥只保存在本机 `.signing/`，已加入 `.gitignore`，不会提交到公开仓库。
+V1.6.5 提供固定签名的 release APK，签名密钥只保存在本机 `.signing/`，已加入 `.gitignore`，不会提交到公开仓库。
 
 - 仓库：<https://github.com/Lucien-wy/Teleprompter-android-pad>
-- **当前版本 APK（按版本号命名）**：[提词器-v1.6.4.apk](提词器-v1.6.4.apk)
-- **版本化 APK**：[04_发布安装包/当前版本/teleprompter-v1.6.4-release.apk](04_发布安装包/当前版本/teleprompter-v1.6.4-release.apk)
+- **当前版本 APK（按版本号命名）**：[提词器-v1.6.5.apk](提词器-v1.6.5.apk)
+- **版本化 APK**：[04_发布安装包/当前版本/teleprompter-v1.6.5-release.apk](04_发布安装包/当前版本/teleprompter-v1.6.5-release.apk)
 - 本地 APK SHA-256：`7b39b10f08679c260b8ff121404c930aeb18914796507d146f4b72df93eca103`
 - 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
-- 包名/版本：`com.lucien.teleprompter` / versionCode 1172 / versionName 1.6.4
+- 包名/版本：`com.lucien.teleprompter` / versionCode 1172 / versionName 1.6.5
 - 权限：`android.permission.INTERNET`（仅本地监听）；无 `RECORD_AUDIO`、定位、存储权限
-- GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.6.4>（签名工作流运行后创建/更新）
+- GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.6.5>（签名工作流运行后创建/更新）
 
 ### 安装与升级
 
-1. 已安装任意 V1.0.0 及之后的 release 签名版本，可直接覆盖安装 V1.6.4（1172），不需要卸载。
+1. 已安装任意 V1.0.0 及之后的 release 签名版本，可直接覆盖安装 V1.6.5（1172），不需要卸载。
 2. 如果平板仍是早期 CI debug 签名包，签名不同，需卸载一次。
 3. 所有使用同一把 `.signing/release.jks` 签名、且 versionCode 递增的 APK 都可以直接覆盖安装。
 
@@ -210,7 +210,7 @@ V1.6.4 提供固定签名的 release APK，签名密钥只保存在本机 `.sign
 - **iPad Safari 不支持页面级全屏 API**：进入提词页会铺满当前视口并隐藏页面内容，但 Safari 地址栏仍在。推荐「添加到主屏幕」启动；需要绝对沉浸时配合「引导式访问」。
 - **局域网 `http://` 不是安全上下文**：`navigator.clipboard.readText()` 与 Wake Lock（屏幕常亮）通常不可用。此时「粘贴」会提示长按编辑区粘贴；遥控页不再用隐藏视频兜底（会触发 Android 全屏视频控件），屏幕常亮只依赖 Wake Lock；HTTP 下通常不可用，会提示关闭手机自动锁屏。最可靠仍是系统设置或引导式访问。若将页面部署到 HTTPS，Wake Lock 会自动启用。
 - **Web 版**未注册 Service Worker，因此需要本地/局域网服务器保持运行；**Android APK 无需互联网**，提词和局域网遥控都不依赖外部服务器。
-- **Android V1.6.4** 使用固定 release 签名；从旧 debug 包迁移需卸载一次，之后同签名版本可直接覆盖。APK 声明 `INTERNET`，只用于局域网监听。
+- **Android V1.6.5** 使用固定 release 签名；从旧 debug 包迁移需卸载一次，之后同签名版本可直接覆盖。APK 声明 `INTERNET`，只用于局域网监听。
 - 镜像为**左右水平翻转**（文字与底部剩余时间同步翻转，用于提词器分光镜/反射玻璃），不包含上下翻转。
 - 历史记录最多保留 10 条；不提供多稿件库、分类管理与云同步。
 - 文稿、设置与历史记录都保存在浏览器/WebView 本地；无痕模式、清理应用数据或卸载应用后会丢失，重要稿件请自行备份。

@@ -1441,7 +1441,9 @@
         return false;
       }
       state.text = remoteText;
-      enterStage({ autoPlay: true });
+      // 遥控端点“立即开始”只负责把当前文稿载入舞台：
+      // 回到开头、保持暂停，等用户在遥控端点播放后再滚动。
+      enterStage({ skipRestore: true });
       return true;
     }
 
@@ -1866,6 +1868,16 @@
         els.scanRemoteBtn.hidden = false;
       }
       els.scanRemoteBtn.addEventListener('click', function () {
+        var remoteActive = false;
+        try {
+          remoteActive = !!(window.TeleprompterRemoteNative &&
+            typeof window.TeleprompterRemoteNative.isClientActive === 'function' &&
+            window.TeleprompterRemoteNative.isClientActive());
+        } catch (e) {}
+        if (remoteActive) {
+          showRemotePanel();
+          return;
+        }
         try {
           window.TeleprompterScanner.scanRemote();
         } catch (e) {

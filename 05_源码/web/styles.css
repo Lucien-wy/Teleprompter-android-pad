@@ -2010,3 +2010,11 @@ body { background-attachment: fixed; }
     height: 238px;
   }
 }
+
+@media (max-width: 950px) and (max-height: 500px) {
+  /* 右侧历史与左侧输入框底边对齐，而不是与顶部遥控条对齐 */
+  .history-pane {
+    align-self: end;
+    height: 238px;
+  }
+}
