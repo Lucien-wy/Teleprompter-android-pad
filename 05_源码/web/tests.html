@@ -21,7 +21,6 @@
   <pre id="results"></pre>
 
   <script src="core.js"></script>
-  <script src="voice.js"></script>
   <script>
   (function () {
     'use strict';
@@ -41,7 +40,7 @@
       report('core.js 加载成功', true);
       var required = ['clamp', 'isValidColor', 'countChars', 'formatDuration', 'pxPerSec',
         'remainingSeconds', 'estimateReadingSeconds', 'sanitizeSettings',
-        'sanitizeHistory', 'pushHistory', 'normalizeSpeech', 'alignSpeech', 'normalizeRemoteCommand'];
+        'sanitizeHistory', 'pushHistory', 'normalizeRemoteCommand'];
       required.forEach(function (key) {
         report('导出函数 ' + key, typeof C[key] === 'function');
       });
@@ -211,26 +210,6 @@
       eq('sanitizeHistory 最多 10 条', C.sanitizeHistory(hMany).length, 10);
       eq('sanitizeHistory 支持自定义上限', C.sanitizeHistory(hMany, 3).length, 3);
 
-      /* ---- 语音识别预留纯函数 ---- */
-      var n1 = C.normalizeSpeech('各位好，欢迎 使用提词器！');
-      eq('normalizeSpeech 文本', n1.text, '各位好欢迎使用提词器');
-      eq('normalizeSpeech 映射长度', n1.map.length, n1.text.length);
-      eq('normalizeSpeech 映射原文下标', n1.map[3], 4);
-      eq('normalizeSpeech 英文小写', C.normalizeSpeech('Hello, 世界!').text, 'hello世界');
-      eq('normalizeSpeech 空值', C.normalizeSpeech(null).text, '');
-
-      var a1 = C.alignSpeech('各位好欢迎使用提词器', '欢迎使用', 0);
-      eq('alignSpeech 中文短语起点', a1.start, 3);
-      eq('alignSpeech 中文短语终点', a1.end, 7);
-      report('alignSpeech 置信度', a1.confidence > 0);
-      var a2 = C.alignSpeech('各位好欢迎使用提词器', '提词器', 7);
-      eq('alignSpeech 增量终点', a2.end, 10);
-      var a3 = C.alignSpeech('各位好欢迎使用提词器', '使用提词', 7);
-      eq('alignSpeech 重叠部分结果', a3.end, 9);
-      eq('alignSpeech 无匹配', C.alignSpeech('各位好欢迎使用提词器', '无关内容', 5), null);
-      eq('alignSpeech 空 transcript', C.alignSpeech('各位好', '', 0), null);
-      eq('alignSpeech 空文稿', C.alignSpeech('', '你好', 0), null);
-
       /* ---- 手机遥控命令 ---- */
       eq('remote 拒绝 null', C.normalizeRemoteCommand(null), null);
       eq('remote 拒绝未知动作', C.normalizeRemoteCommand({ action: 'dropTable' }), null);
@@ -263,35 +242,6 @@
       eq('文字色预设顺序',
         C.TEXT_COLORS.map(function (c) { return c.value; }).join(','),
         '#ffffff,#000000,#1e3a8a,#5c3a21,#d32f2f,#ffd60a');
-    }
-
-    var V = window.TeleprompterVoice;
-    if (V) {
-      report('voice.js 加载成功', true);
-      eq('voice 版本', V.version, '1.0.0');
-      V.setScript('各位好，欢迎使用提词器！');
-      eq('voice 默认关闭', V.isEnabled(), false);
-      eq('voice 关闭时不推进', V.feedTranscript('欢迎使用'), null);
-
-      var anchors = [];
-      function onVoiceAnchor(payload) { anchors.push(payload); }
-      V.onAnchor(onVoiceAnchor);
-      V.enable();
-      var vp1 = V.feedTranscript('欢迎使用');
-      report('voice 启用后返回锚点', !!vp1);
-      eq('voice 锚点回调', anchors.length, 1);
-      report('voice 锚点原文下标', vp1 && vp1.charIndex > 0);
-      var vp2 = V.feedTranscript('提词器', { final: true });
-      report('voice 增量推进', vp2 && vp2.normalizedAnchor > vp1.normalizedAnchor);
-      eq('voice final 透传', vp2 && vp2.final, true);
-      V.offAnchor(onVoiceAnchor);
-      V.reset();
-      V.feedTranscript('欢迎使用');
-      eq('voice offAnchor 生效', anchors.length, 2);
-      V.disable();
-      eq('voice 停用后不推进', V.feedTranscript('提词器'), null);
-    } else {
-      report('voice.js 加载成功', false);
     }
 
     var pass = failures === 0;

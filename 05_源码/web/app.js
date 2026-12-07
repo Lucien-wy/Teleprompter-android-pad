@@ -877,28 +877,6 @@
     }
   }
 
-  /**
-   * V1.0.0 预留：把字符锚点换算成滚动偏移。
-   * 未来语音识别/按行换行可在内部改用 DOM Range 精确定位，不影响
-   * TeleprompterVoice 的 feedTranscript 接口。
-   */
-  function seekToCharIndex(charIndex) {
-    if (state.view !== 'stage') return;
-    var T = state.metrics.textHeight;
-    var N = state.metrics.charCount;
-    if (!(T > 0) || !(N > 0)) return;
-
-    var index = Number(charIndex);
-    if (!isFinite(index)) return;
-
-    if (state.playing) pause();
-    state.completed = false;
-    state.offset = clamp(index / N, 0, 1) * T;
-    updateTransform();
-    updateProgressBar();
-    updateRemaining(true);
-  }
-
   function seekToRatio(ratio) {
     if (state.view !== 'stage') return;
     var T = state.metrics.textHeight;
@@ -1225,9 +1203,6 @@
     addHistory(state.text);
 
     els.scriptText.textContent = state.text;
-    if (window.TeleprompterVoice) {
-      window.TeleprompterVoice.setScript(state.text);
-    }
     if (window.TeleprompterRemoteNative &&
         typeof window.TeleprompterRemoteNative.setScript === 'function') {
       try { window.TeleprompterRemoteNative.setScript(state.text); } catch (e) {}
@@ -2166,13 +2141,6 @@
       if (els.remoteStageBtn) els.remoteStageBtn.hidden = true;
     }
 
-    if (window.TeleprompterVoice) {
-      window.TeleprompterVoice.onAnchor(function (payload) {
-        if (payload && state.view === 'stage') {
-          seekToCharIndex(payload.charIndex);
-        }
-      });
-    }
 
     window.TeleprompterDocumentReceiver = {
       receive: receiveNativeDocument

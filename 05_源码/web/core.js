@@ -238,65 +238,6 @@
     return next.slice(0, limit);
   }
 
-  /* ==================== 语音识别跟随（V1.0.0 预留） ==================== */
-
-  /**
-   * 归一化语音识别文本：仅保留中文、英文字母、数字，去空白与标点。
-   * 返回 { text, map }，map 为归一化字符到原文下标的映射。
-   */
-  function normalizeSpeech(text) {
-    var source = text === null || text === undefined ? '' : String(text);
-    var normalized = '';
-    var map = [];
-    for (var i = 0; i < source.length; i++) {
-      var ch = source.charAt(i);
-      if (/[0-9A-Za-z\u4e00-\u9fff]/.test(ch)) {
-        normalized += ch.toLowerCase();
-        map.push(i);
-      }
-    }
-    return { text: normalized, map: map };
-  }
-
-  /**
-   * 渐进式语音对齐：从 anchor 附近向后寻找识别文本的结尾片段。
-   * - 支持部分结果与少量识别误差（逐步缩短后缀匹配）；
-   * - 只向前推进，避免识别抖动导致向后跳；
-   * - 返回 { start, end, matchedLength, confidence } 或 null。
-   * 参数 normalizedScript 为已归一化的文稿（normalizeSpeech().text）。
-   */
-  function alignSpeech(normalizedScript, transcript, anchor) {
-    var script = normalizedScript === null || normalizedScript === undefined
-      ? ''
-      : String(normalizedScript);
-    var spoken = normalizeSpeech(transcript).text;
-    if (!script || !spoken) return null;
-
-    var start = Number(anchor);
-    if (!isFinite(start) || start < 0) start = 0;
-    start = Math.min(start, script.length);
-
-    var windowStart = Math.max(0, start - 4);
-    var maxLen = Math.min(spoken.length, 12);
-
-    for (var len = maxLen; len >= 1; len--) {
-      var probe = spoken.slice(spoken.length - len);
-      var index = script.indexOf(probe, windowStart);
-      while (index !== -1) {
-        if (index + len > start) {
-          return {
-            start: index,
-            end: index + len,
-            matchedLength: len,
-            confidence: Math.round((len / maxLen) * 100) / 100
-          };
-        }
-        index = script.indexOf(probe, index + 1);
-      }
-    }
-    return null;
-  }
-
   /**
    * 手机遥控命令归一化。
    * 只接受白名单动作，数值按既有 LIMITS 取整、钳制；非法命令返回 null。
@@ -387,8 +328,6 @@
     sanitizeSettings: sanitizeSettings,
     sanitizeHistory: sanitizeHistory,
     pushHistory: pushHistory,
-    normalizeSpeech: normalizeSpeech,
-    alignSpeech: alignSpeech,
     normalizeRemoteCommand: normalizeRemoteCommand
   };
 })(typeof window !== 'undefined' ? window : this);

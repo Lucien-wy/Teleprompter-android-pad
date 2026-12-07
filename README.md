@@ -1,8 +1,8 @@
-# 提词器 · PAD 提词工具 V1.6.2
+# 提词器 · PAD 提词工具 V1.6.3
 
 为平板（iPad / Android 平板）设计的轻量提词器：纯静态网页，也可打包成无需互联网的 Android APK；V1.1.0 起支持手机局域网遥控。编辑页上方是约五分之二屏高的输入框，下方直接列出最近 10 条历史文稿，滑动即可选择；一键进入沉浸式提词界面，可调字号、行距、两侧页边距、滚动速度、背景/文字颜色，文字默认居中对齐，支持左右镜像，实时显示按当前速度计算的剩余时间。
 
-V1.6.2 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），新增**手机局域网遥控**：手机连接同一 Wi-Fi/热点后，可在浏览器里查看与平板同比例的实时文本预览，并远程调整字号、速度、行距、边距、镜像与播放状态。语音识别接口仍为预留，未申请麦克风权限。
+V1.6.3 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），新增**手机局域网遥控**：手机连接同一 Wi-Fi/热点后，可在浏览器里查看与平板同比例的实时文本预览，并远程调整字号、速度、行距、边距、镜像与播放状态。
 
 ![提词舞台预览](05_源码/web/preview/stage.png)
 
@@ -35,8 +35,7 @@ V1.6.2 提供 Web 版与固定签名 Android APK（GitHub Actions 构建），�
 - **完成态**：播放到结尾自动停止并提示，可一键重播。
 - **屏幕常亮**：优先申请 Wake Lock；HTTP 非安全上下文下无法保证常亮，会提示关闭手机自动锁屏（见“已知限制”）。
 - **手机遥控**：Android APK 可在同一热点/局域网内用手机浏览器查看**文本渲染的实时预览**（与平板同比例、SSE 推送真实 offset + 90ms 缓冲插值），并调整字号、速度、行距、边距、镜像、播放/暂停/重来；服务需主动开启，带 6 位 PIN 保护。预览不再抓屏，遥控开启不会拖慢平板滚动。
-- **Android APK**：V1.6.2 固定签名，页面与遥控服务全部打包在 APK 内；`INTERNET` 权限只用于监听本地端口，不访问外网。
-- **语音接口预留**：只提供 `TeleprompterVoice` 接口与纯逻辑对齐函数，不启用麦克风、不联网。
+- **Android APK**：V1.6.3 固定签名，页面与遥控服务全部打包在 APK 内；`INTERNET` 权限只用于监听本地端口，不访问外网。
 
 ## 快速开始
 
@@ -114,22 +113,22 @@ Android 平板使用 Chrome 打开同一地址，通过菜单「添加到主屏�
 - 平板与手机必须在同一子网；手机使用移动数据时，局域网地址仍可访问。
 - 预览只同步文稿、排版和滚动位置，不采集摄像头画面，也不录音；数据只在局域网内传输。
 
-## Android APK（V1.6.2）
+## Android APK（V1.6.3）
 
-V1.6.2 提供固定签名的 release APK，签名密钥只保存在本机 `.signing/`，已加入 `.gitignore`，不会提交到公开仓库。
+V1.6.3 提供固定签名的 release APK，签名密钥只保存在本机 `.signing/`，已加入 `.gitignore`，不会提交到公开仓库。
 
 - 仓库：<https://github.com/Lucien-wy/Teleprompter-android-pad>
-- **当前版本 APK（按版本号命名）**：[提词器-v1.6.2.apk](提词器-v1.6.2.apk)
-- **版本化 APK**：[04_发布安装包/当前版本/teleprompter-v1.6.2-release.apk](04_发布安装包/当前版本/teleprompter-v1.6.2-release.apk)
+- **当前版本 APK（按版本号命名）**：[提词器-v1.6.3.apk](提词器-v1.6.3.apk)
+- **版本化 APK**：[04_发布安装包/当前版本/teleprompter-v1.6.3-release.apk](04_发布安装包/当前版本/teleprompter-v1.6.3-release.apk)
 - 本地 APK SHA-256：`b0e2277e3627f59d2ccd05ebebd3ac95f3db184b95e2b8322ebfb4747c3c9eab`
 - 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
-- 包名/版本：`com.lucien.teleprompter` / versionCode 1155 / versionName 1.6.2
+- 包名/版本：`com.lucien.teleprompter` / versionCode 1160 / versionName 1.6.3
 - 权限：`android.permission.INTERNET`（仅本地监听）；无 `RECORD_AUDIO`、定位、存储权限
-- GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.6.2>（签名工作流运行后创建/更新）
+- GitHub Release：<https://github.com/Lucien-wy/Teleprompter-android-pad/releases/tag/v1.6.3>（签名工作流运行后创建/更新）
 
 ### 安装与升级
 
-1. 已安装任意 V1.0.0 及之后的 release 签名版本，可直接覆盖安装 V1.6.2（1155），不需要卸载。
+1. 已安装任意 V1.0.0 及之后的 release 签名版本，可直接覆盖安装 V1.6.3（1160），不需要卸载。
 2. 如果平板仍是早期 CI debug 签名包，签名不同，需卸载一次。
 3. 所有使用同一把 `.signing/release.jks` 签名、且 versionCode 递增的 APK 都可以直接覆盖安装。
 
@@ -139,7 +138,7 @@ V1.6.2 提供固定签名的 release APK，签名密钥只保存在本机 `.sign
 - 密码：`.signing/keystore.properties`。**务必把整个 `.signing/` 目录备份到安全位置；丢失后无法再覆盖升级。**
 - GitHub Actions 使用 encrypted secrets；当前仓库使用单个 `TELEPROMPT` secret，内容为 `.signing/github-secrets.txt` 整份文件；工作流会自动解析。
 - 也支持拆成四个独立 secret：`ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。
-- 运行 **Android Build & Release** 工作流（手动 `workflow_dispatch` 或 push tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1155，高于已安装的 1152。
+- 运行 **Android Build & Release** 工作流（手动 `workflow_dispatch` 或 push tag）会用同一把密钥构建 release；CI versionCode 使用 `1000 + run_number`；本次发布为 1160，高于已安装的 1152。
 - 只有一个工作流文件 `android.yml`：main push 只跑 debug 测试包；tag 或手动 dispatch 才跑签名 release。tag push 不会再额外重复跑一遍 debug。
 - CI 会检查 APK 存在 `INTERNET`、没有 `RECORD_AUDIO`，并用 `apksigner` 校验签名。
 
@@ -197,60 +196,6 @@ V1.6.2 提供固定签名的 release APK，签名密钥只保存在本机 `.sign
 
 桌面浏览器调试快捷键：`空格` 播放/暂停，`↑` / `↓` 调速 ±10，`R` 重来，`Esc` 返回编辑。
 
-## 语音识别滚动接口（预留，未启用）
-
-当前版本 **不申请麦克风、不启动识别、不联网**；仅预留稳定接口，供后续接入实时语音识别与滚动/换行。
-
-### Web API
-
-`window.TeleprompterVoice`：
-
-| 方法 | 说明 |
-| --- | --- |
-| `setScript(text)` | 设置当前提词稿并重置锚点（进入提词页时自动调用） |
-| `enable()` / `disable()` | 启用/停用语音跟随；默认关闭 |
-| `reset()` | 锚点回到开头 |
-| `feedTranscript(text, { final })` | ASR 推送识别文本；返回 `{ charIndex, normalizedAnchor, confidence, final }` |
-| `onAnchor(fn)` / `offAnchor(fn)` | 监听/取消监听锚点变化 |
-| `getAnchor()` | 当前归一化字符锚点 |
-
-示例：
-
-```js
-TeleprompterVoice.setScript(script);
-TeleprompterVoice.enable();
-TeleprompterVoice.onAnchor(function (payload) {
-  // payload.charIndex 为原文字符下标
-});
-TeleprompterVoice.feedTranscript('识别出的文本', { final: true });
-```
-
-### 数据流
-
-```
-ASR 引擎（Android SpeechRecognizer / 本地模型）
-  → TeleprompterVoice.feedTranscript(...)
-  → core.alignSpeech(...) 渐进对齐
-  → onAnchor({ charIndex })
-  → app.seekToCharIndex(charIndex)
-  → 提词滚动位置更新
-```
-
-“换行”由当前字号/边距排版自然决定；未来需要更精确的行定位时，可在 `05_源码/web/app.js` 的 `seekToCharIndex` 内改用 DOM Range 测量字符所在行，**不需要改语音接口**。
-
-### 已预留的代码位置
-
-- `core.js`：`normalizeSpeech()`、`alignSpeech()` 纯逻辑（已有测试）。
-- `voice.js`：`TeleprompterVoice` 控制器。
-- `05_源码/web/app.js`：`seekToCharIndex()` 与锚点订阅。
-- `05_源码/android/.../speech/SpeechBridge.java`：原生语音桥占位类（未注册、无 `RECORD_AUDIO`）。
-
-### 未来接入注意事项
-
-- 真正启用语音时再添加 `RECORD_AUDIO` 权限并在运行时请求，当前版本不包含。
-- 优先使用 Android 本地/离线语音识别，保持离线可用。
-- 原生识别结果通过 `evaluateJavascript` 调用 `window.TeleprompterVoice.feedTranscript(...)` 即可。
-
 ## 剩余时间是怎么算的
 
 文稿会按当前字号实际排版，实际渲染高度记为 `T`，去空白字符数为 `N`：
@@ -265,21 +210,20 @@ ASR 引擎（Android SpeechRecognizer / 本地模型）
 - **iPad Safari 不支持页面级全屏 API**：进入提词页会铺满当前视口并隐藏页面内容，但 Safari 地址栏仍在。推荐「添加到主屏幕」启动；需要绝对沉浸时配合「引导式访问」。
 - **局域网 `http://` 不是安全上下文**：`navigator.clipboard.readText()` 与 Wake Lock（屏幕常亮）通常不可用。此时「粘贴」会提示长按编辑区粘贴；遥控页不再用隐藏视频兜底（会触发 Android 全屏视频控件），屏幕常亮只依赖 Wake Lock；HTTP 下通常不可用，会提示关闭手机自动锁屏。最可靠仍是系统设置或引导式访问。若将页面部署到 HTTPS，Wake Lock 会自动启用。
 - **Web 版**未注册 Service Worker，因此需要本地/局域网服务器保持运行；**Android APK 无需互联网**，提词和局域网遥控都不依赖外部服务器。
-- **Android V1.6.2** 使用固定 release 签名；从旧 debug 包迁移需卸载一次，之后同签名版本可直接覆盖。APK 声明 `INTERNET`，只用于局域网监听。
-- **语音识别仍未启用**：没有语音 UI、没有 `RECORD_AUDIO` 权限；仅预留 `TeleprompterVoice` 接口与对齐函数。
+- **Android V1.6.3** 使用固定 release 签名；从旧 debug 包迁移需卸载一次，之后同签名版本可直接覆盖。APK 声明 `INTERNET`，只用于局域网监听。
 - 镜像为**左右水平翻转**（文字与底部剩余时间同步翻转，用于提词器分光镜/反射玻璃），不包含上下翻转。
 - 历史记录最多保留 10 条；不提供多稿件库、分类管理与云同步。
 - 文稿、设置与历史记录都保存在浏览器/WebView 本地；无痕模式、清理应用数据或卸载应用后会丢失，重要稿件请自行备份。
 
 ## 自测
 
-页面内置核心逻辑自测（字数统计、时间格式、速度换算、剩余时间、设置校验、历史记录、语音对齐、遥控命令等 152 项断言）：
+页面内置核心逻辑自测（字数统计、时间格式、速度换算、剩余时间、设置校验、历史记录、遥控命令等 126 项断言）：
 
 ```
 http://127.0.0.1:8000/tests.html
 ```
 
-全部通过时页面顶部显示绿色「全部通过（152 项断言）」；开发时也可用 Chrome headless 检查 `<html data-pass="true">`。
+全部通过时页面顶部显示绿色「全部通过（126 项断言）」；开发时也可用 Chrome headless 检查 `<html data-pass="true">`。
 
 ## 目录结构
 
@@ -295,7 +239,7 @@ Pad提词器/                            ← Git 仓库根目录，.git 在此
 │   ├── web/                          ← index.html / app.js / styles.css / core.js
 │   │   ├── remote/                   ← 手机遥控页
 │   │   ├── icons/ / preview/         ← PWA 图标与预览截图
-│   │   ├── tests.html                ← 152 项 Web 自测
+│   │   ├── tests.html                ← 126 项 Web 自测
 │   │   └── start.command             ← 本地 Web 启动脚本
 │   ├── android/                      ← Android WebView 壳、遥控服务、签名构建
 │   ├── scripts/sync-web-assets.sh    ← 同步 Web/遥控资源到 Android assets

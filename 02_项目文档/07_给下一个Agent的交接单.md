@@ -26,11 +26,11 @@ git@github.com:Lucien-wy/Teleprompter-android-pad.git
 
 ## 当前状态
 
-- 版本：1.6.2 / 1155
-- tag：v1.6.2
+- 版本：1.6.3 / 1160
+- tag：v1.6.3
 - 唯一 CI：`.github/workflows/android.yml`
-- Web 测试：`05_源码/web/tests.html` 152 项
-- APK：`04_发布安装包/当前版本/teleprompter-v1.6.2-release.apk`
+- Web 测试：`05_源码/web/tests.html` 126 项
+- APK：`04_发布安装包/当前版本/teleprompter-v1.6.3-release.apk`
 - 签名证书 SHA-256：`c6ca96f7e9f529ef6344d3c25bba2a3dd043be6bb1b8bf0befa0d779f5f9c8b3`
 
 ## 必读

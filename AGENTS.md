@@ -24,7 +24,7 @@
 python3 -m http.server 8000 --bind 0.0.0.0
 ```
 
-打开 `tests.html`，必须 152 项全通过。
+打开 `tests.html`，必须 126 项全通过。
 
 ## 发布
 
