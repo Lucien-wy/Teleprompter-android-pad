@@ -12,7 +12,6 @@ mkdir -p "$DEST"
 cp "$SOURCE/index.html" "$DEST/"
 cp "$SOURCE/styles.css" "$DEST/"
 cp "$SOURCE/core.js" "$DEST/"
-cp "$SOURCE/voice.js" "$DEST/"
 cp "$SOURCE/app.js" "$DEST/"
 cp "$SOURCE/manifest.json" "$DEST/"
 cp -R "$SOURCE/icons" "$DEST/icons"
@@ -26,7 +25,7 @@ if grep -R -n -E "https?://" "$DEST" --include="*.html" --include="*.css" --incl
   exit 1
 fi
 
-for required in index.html styles.css core.js voice.js app.js manifest.json icons/icon-192.png   remote/index.html remote/remote.css remote/remote.js remote/icon.png; do
+for required in index.html styles.css core.js app.js manifest.json icons/icon-192.png   remote/index.html remote/remote.css remote/remote.js remote/icon.png; do
   if [ ! -e "$DEST/$required" ]; then
     echo "错误：缺少 $required"
     exit 1
